@@ -1,0 +1,20 @@
+{% extends "library/base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+  <h1>Welcome to the Library</h1>
+  <div class="stats">
+    <div class="card"><strong>{{ book_count }}</strong> Books</div>
+    <div class="card"><strong>{{ member_count }}</strong> Members</div>
+    <div class="card"><strong>{{ borrowed_now }}</strong> Borrowed now</div>
+  </div>
+
+  <h2>Latest books</h2>
+  {% for book in latest_books %}
+    <div class="card">
+      <a href="{{ book.get_absolute_url }}"><strong>{{ book.title }}</strong></a>
+      <span class="muted">by {{ book.author.name }}</span>
+    </div>
+  {% empty %}
+    <p>No books yet. <a href="{% url 'book_create' %}">Add the first one.</a></p>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "library/base.html" %}
+{% block title %}Books{% endblock %}
+{% block content %}
+  <h1>Books</h1>
+
+  <form method="get" class="search-bar">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search title or author">
+    <select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Search</button>
+    <a class="btn" href="{% url 'book_create' %}">+ Add book</a>
+  </form>
+
+  <table>
+    <tr><th>Title</th><th>Author</th><th>Category</th><th>Price</th><th>Copies</th></tr>
+    {% for book in page_obj %}
+      <tr>
+        <td><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></td>
+        <td>{{ book.author.name }}</td>
+        <td>{{ book.category.name }}</td>
+        <td>Rs.{{ book.price }}</td>
+        <td>
+          {% if book.copies_available > 0 %}
+            <span class="badge">{{ book.copies_available }} available</span>
+          {% else %}
+            <span class="badge red">Out of stock</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">No books found.</td></tr>
+    {% endfor %}
+  </table>
+
+  {% include "library/_pagination.html" %}
+{% endblock %}

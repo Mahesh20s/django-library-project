@@ -1,0 +1,21 @@
+{% extends "library/base.html" %}
+{% block title %}Authors{% endblock %}
+{% block content %}
+  <h1>Authors</h1>
+  {% for author in authors %}
+    <div class="card">
+      <a href="{{ author.get_absolute_url }}"><strong>{{ author.name }}</strong></a>
+      <span class="muted">({{ author.books.count }} book{{ author.books.count|pluralize }})</span>
+    </div>
+  {% empty %}
+    <p>No authors yet.</p>
+  {% endfor %}
+
+  {% if is_paginated %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a class="btn small" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn small" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

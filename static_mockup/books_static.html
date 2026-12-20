@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!--
+  STATIC TEMPLATE (the "before" picture).
+  Open this file directly in your browser. Nothing here comes from a database.
+  Every title, author and price is typed by hand.
+
+  Compare it with library/templates/library/book_list.html, which is the
+  DYNAMIC version of this same page. Each DYNAMIC note below tells you
+  which Django tag replaced the hardcoded text.
+-->
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>My Library (static)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #e9eef4; }
+  </style>
+</head>
+<body>
+  <h1>Books</h1>
+  <table>
+    <tr><th>Title</th><th>Author</th><th>Price</th></tr>
+
+    <!-- DYNAMIC: these 3 rows become one row inside {% for book in page_obj %} ... {% endfor %} -->
+    <tr><td>Python Crash Course</td><td>Eric Matthes</td><td>Rs.499</td></tr>
+    <tr><td>Fluent Python</td><td>Luciano Ramalho</td><td>Rs.899</td></tr>
+    <tr><td>Two Scoops of Django</td><td>Daniel Feldroy</td><td>Rs.799</td></tr>
+    <!-- DYNAMIC: "Python Crash Course" -> {{ book.title }}, "Eric Matthes" -> {{ book.author.name }}, "Rs.499" -> Rs.{{ book.price }} -->
+  </table>
+</body>
+</html>

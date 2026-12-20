@@ -1,0 +1,13 @@
+{% extends "library/base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+  <h1>Categories</h1>
+  {% for category in categories %}
+    <div class="card">
+      <a href="{% url 'book_list' %}?category={{ category.id }}"><strong>{{ category.name }}</strong></a>
+      <span class="muted">({{ category.books.count }} book{{ category.books.count|pluralize }})</span>
+    </div>
+  {% empty %}
+    <p>No categories yet. Add them in the admin.</p>
+  {% endfor %}
+{% endblock %}

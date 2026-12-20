@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Library{% endblock %} | My Library</title>
+  <link rel="stylesheet" href="{% static 'library/style.css' %}">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="{% url 'home' %}">My Library</a>
+    <a href="{% url 'book_list' %}">Books</a>
+    <a href="{% url 'author_list' %}">Authors</a>
+    <a href="{% url 'category_list' %}">Categories</a>
+    <a href="{% url 'member_list' %}">Members</a>
+    <a href="{% url 'borrow_list' %}">Borrows</a>
+    <span class="spacer"></span>
+    <a href="/api/">API</a>
+    <a href="/admin/">Admin</a>
+  </nav>
+
+  <main>
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
