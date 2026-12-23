@@ -1,40 +1,41 @@
 {% extends "library/base.html" %}
 {% block title %}Books{% endblock %}
 {% block content %}
-  <h1>Books</h1>
+  <div class="page-header">
+    <div><h1>Books</h1><p>{{ total }} book{{ total|pluralize }} found</p></div>
+    <div class="actions"><a class="btn" href="{% url 'book_create' %}">Add book</a></div>
+  </div>
 
-  <form method="get" class="search-bar">
-    <input type="text" name="q" value="{{ q }}" placeholder="Search title or author">
+  <form method="get" class="filters">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by title or author">
     <select name="category">
       <option value="">All categories</option>
       {% for c in categories %}
         <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
       {% endfor %}
     </select>
-    <button class="btn" type="submit">Search</button>
-    <a class="btn" href="{% url 'book_create' %}">+ Add book</a>
+    <select name="sort">
+      <option value="title" {% if sort == "title" %}selected{% endif %}>Sort: Title A-Z</option>
+      <option value="newest" {% if sort == "newest" %}selected{% endif %}>Sort: Newest added</option>
+      <option value="price_low" {% if sort == "price_low" %}selected{% endif %}>Sort: Price low to high</option>
+      <option value="price_high" {% if sort == "price_high" %}selected{% endif %}>Sort: Price high to low</option>
+      <option value="year" {% if sort == "year" %}selected{% endif %}>Sort: Publication year</option>
+    </select>
+    <label class="check"><input type="checkbox" name="available" value="1" {% if available %}checked{% endif %}> In stock only</label>
+    <button class="btn" type="submit">Apply</button>
+    <a class="btn outline" href="{% url 'book_list' %}">Reset</a>
   </form>
 
-  <table>
-    <tr><th>Title</th><th>Author</th><th>Category</th><th>Price</th><th>Copies</th></tr>
+  <div class="book-grid">
     {% for book in page_obj %}
-      <tr>
-        <td><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></td>
-        <td>{{ book.author.name }}</td>
-        <td>{{ book.category.name }}</td>
-        <td>Rs.{{ book.price }}</td>
-        <td>
-          {% if book.copies_available > 0 %}
-            <span class="badge">{{ book.copies_available }} available</span>
-          {% else %}
-            <span class="badge red">Out of stock</span>
-          {% endif %}
-        </td>
-      </tr>
+      {% include "library/_book_card.html" with book=book %}
     {% empty %}
-      <tr><td colspan="5">No books found.</td></tr>
+      <div class="card empty" style="grid-column:1/-1">
+        <h3>No books match your search</h3>
+        <p>Try a different word or clear the filters.</p>
+      </div>
     {% endfor %}
-  </table>
+  </div>
 
   {% include "library/_pagination.html" %}
 {% endblock %}

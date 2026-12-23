@@ -1,39 +1,49 @@
 {% extends "library/base.html" %}
-{% block title %}Borrows{% endblock %}
+{% block title %}Borrowing{% endblock %}
 {% block content %}
-  <h1>Borrow records</h1>
-  <p><a class="btn" href="{% url 'borrow_create' %}">+ Issue a book</a></p>
-  <table>
-    <tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr>
-    {% for b in borrows %}
-      <tr>
-        <td><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
-        <td>{{ b.member.name }}</td>
-        <td>{{ b.borrowed_date|date:"d M Y" }}</td>
-        <td>{{ b.due_date|date:"d M Y" }}</td>
-        <td>
-          {% if b.is_returned %}<span class="badge grey">Returned {{ b.returned_date|date:"d M" }}</span>
-          {% elif b.is_overdue %}<span class="badge red">Overdue</span>
-          {% else %}<span class="badge">Borrowed</span>{% endif %}
-        </td>
-        <td>
-          {% if not b.is_returned %}
-            <form method="post" action="{% url 'return_book' b.pk %}">
-              {% csrf_token %}
-              <button class="btn small" type="submit">Mark returned</button>
-            </form>
-          {% endif %}
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="6">No borrow records yet.</td></tr>
-    {% endfor %}
-  </table>
-  {% if is_paginated %}
-    <div class="pagination">
-      {% if page_obj.has_previous %}<a class="btn small" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
-      <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
-      {% if page_obj.has_next %}<a class="btn small" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+  <div class="page-header">
+    <div><h1>Borrowing</h1><p>Every book issued, and where it stands.</p></div>
+    <div class="actions"><a class="btn" href="{% url 'borrow_create' %}">Issue a book</a></div>
+  </div>
+
+  <div class="tabs">
+    <a class="tab {% if not status %}active{% endif %}" href="{% url 'borrow_list' %}">All</a>
+    <a class="tab {% if status == 'out' %}active{% endif %}" href="?status=out">Currently out</a>
+    <a class="tab {% if status == 'overdue' %}active{% endif %}" href="?status=overdue">Overdue</a>
+    <a class="tab {% if status == 'returned' %}active{% endif %}" href="?status=returned">Returned</a>
+  </div>
+
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for b in borrows %}
+            <tr>
+              <td><a href="{% url 'book_detail' b.book.pk %}"><strong>{{ b.book.title }}</strong></a></td>
+              <td><a href="{% url 'member_detail' b.member.pk %}">{{ b.member.name }}</a></td>
+              <td>{{ b.borrowed_date|date:"d M Y" }}</td>
+              <td>{{ b.due_date|date:"d M Y" }}</td>
+              <td>
+                {% if b.is_returned %}<span class="badge">Returned {{ b.returned_date|date:"d M" }}</span>
+                {% elif b.is_overdue %}<span class="badge red">Overdue</span>
+                {% else %}<span class="badge blue">Borrowed</span>{% endif %}
+              </td>
+              <td class="right">
+                {% if not b.is_returned %}
+                  <form method="post" action="{% url 'return_book' b.pk %}">
+                    {% csrf_token %}
+                    <button class="btn success sm" type="submit">Mark returned</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6"><div class="empty">No borrow records here.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-  {% endif %}
+  </div>
+  {% include "library/_pagination.html" %}
 {% endblock %}

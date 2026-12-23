@@ -1,0 +1,15 @@
+{% extends "library/base.html" %}
+{% block title %}Create event{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>Create an event</h1><p>It will appear on the dashboard and the events page.</p></div></div>
+  <div class="card form-card">
+    <form method="post">
+      {% csrf_token %}
+      {% include "library/_form_fields.html" %}
+      <div class="form-actions">
+        <button class="btn" type="submit">Save event</button>
+        <a class="btn outline" href="{% url 'event_list' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,13 +1,15 @@
 {% extends "library/base.html" %}
 {% block title %}Categories{% endblock %}
 {% block content %}
-  <h1>Categories</h1>
-  {% for category in categories %}
-    <div class="card">
-      <a href="{% url 'book_list' %}?category={{ category.id }}"><strong>{{ category.name }}</strong></a>
-      <span class="muted">({{ category.books.count }} book{{ category.books.count|pluralize }})</span>
-    </div>
-  {% empty %}
-    <p>No categories yet. Add them in the admin.</p>
-  {% endfor %}
+  <div class="page-header"><div><h1>Categories</h1><p>Browse the collection by subject.</p></div></div>
+  <div class="grid cols-3">
+    {% for category in categories %}
+      <a class="card stat" href="{% url 'book_list' %}?category={{ category.id }}" style="color:inherit">
+        <span class="num">{{ category.book_total }}</span>
+        <span class="label">{{ category.name }}</span>
+      </a>
+    {% empty %}
+      <div class="card empty" style="grid-column:1/-1"><h3>No categories yet</h3><p>Add some in the admin panel.</p></div>
+    {% endfor %}
+  </div>
 {% endblock %}

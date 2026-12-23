@@ -1,20 +1,130 @@
 {% extends "library/base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-  <h1>Welcome to the Library</h1>
-  <div class="stats">
-    <div class="card"><strong>{{ book_count }}</strong> Books</div>
-    <div class="card"><strong>{{ member_count }}</strong> Members</div>
-    <div class="card"><strong>{{ borrowed_now }}</strong> Borrowed now</div>
+  <div class="page-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p>A quick look at what is happening in the library today.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="{% url 'borrow_create' %}">Issue a book</a>
+      <a class="btn outline" href="{% url 'book_create' %}">Add book</a>
+      <a class="btn outline" href="{% url 'member_create' %}">Add member</a>
+    </div>
   </div>
 
-  <h2>Latest books</h2>
-  {% for book in latest_books %}
-    <div class="card">
-      <a href="{{ book.get_absolute_url }}"><strong>{{ book.title }}</strong></a>
-      <span class="muted">by {{ book.author.name }}</span>
+  <div class="grid cols-3" style="margin-bottom:24px">
+    <div class="card stat"><span class="num">{{ book_count }}</span><span class="label">Books in catalog</span></div>
+    <div class="card stat green"><span class="num">{{ member_count }}</span><span class="label">Members</span></div>
+    <div class="card stat purple"><span class="num">{{ borrowed_now }}</span><span class="label">Books borrowed now</span></div>
+    <div class="card stat red"><span class="num">{{ overdue_count }}</span><span class="label">Overdue books</span></div>
+    <div class="card stat teal"><span class="num">{{ reservation_count }}</span><span class="label">Active reservations</span></div>
+    <div class="card stat amber"><span class="num">Rs.{{ unpaid_fines|floatformat:"-2" }}</span><span class="label">Unpaid fines</span></div>
+  </div>
+
+  <div class="two-col">
+    <div class="stack">
+
+      {% if announcements %}
+      <div class="card">
+        <h2>Announcements</h2>
+        {% for a in announcements %}
+          <div class="notice">
+            <h3>{{ a.title }}</h3>
+            <p class="muted small" style="margin:0">{{ a.message }}</p>
+            <span class="muted small">{{ a.created_at|date:"d M Y" }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="card flush">
+        <div class="card-pad" style="padding-bottom:6px"><h2>Overdue books <a href="{% url 'borrow_list' %}?status=overdue">View all</a></h2></div>
+        {% if overdue_borrows %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Book</th><th>Member</th><th>Due</th></tr></thead>
+            <tbody>
+              {% for b in overdue_borrows %}
+                <tr>
+                  <td><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
+                  <td>{{ b.member.name }}</td>
+                  <td><span class="badge red">{{ b.due_date|date:"d M Y" }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <div class="empty">Nothing overdue. Great!</div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Most borrowed books</h2>
+        <ul class="list">
+          {% for b in popular_books %}
+            <li>
+              <span><a class="title" href="{% url 'book_detail' b.pk %}">{{ b.title }}</a><br><span class="muted small">{{ b.author.name }}</span></span>
+              <span class="badge blue">{{ b.borrow_count }} borrow{{ b.borrow_count|pluralize }}</span>
+            </li>
+          {% empty %}
+            <li class="muted">No data yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
     </div>
-  {% empty %}
-    <p>No books yet. <a href="{% url 'book_create' %}">Add the first one.</a></p>
-  {% endfor %}
+
+    <div class="stack">
+      <div class="card">
+        <h2>Upcoming events <a href="{% url 'event_list' %}">View all</a></h2>
+        {% for e in upcoming_events %}
+          <div class="event" style="margin-bottom:14px">
+            <div class="date-chip"><div class="d">{{ e.event_date|date:"d" }}</div><div class="m">{{ e.event_date|date:"M" }}</div></div>
+            <div><strong>{{ e.title }}</strong><br><span class="muted small">{{ e.event_date|date:"h:i A" }}{% if e.location %} &middot; {{ e.location }}{% endif %}</span></div>
+          </div>
+        {% empty %}
+          <p class="muted">No upcoming events. <a href="{% url 'event_create' %}">Create one</a>.</p>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h2>Books by category</h2>
+        {% for c in category_stats %}
+          <div class="bar-row">
+            <div class="top"><span>{{ c.name }}</span><strong>{{ c.total }}</strong></div>
+            <div class="bar"><span style="width: {{ c.pct }}%"></span></div>
+          </div>
+        {% empty %}
+          <p class="muted">No categories yet.</p>
+        {% endfor %}
+      </div>
+
+      <div class="card">
+        <h2>Recent reviews</h2>
+        <ul class="list">
+          {% for r in recent_reviews %}
+            <li>
+              <span><a class="title" href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a><br><span class="muted small">by {{ r.member.name }}</span></span>
+              {% include "library/_stars.html" with rating=r.rating %}
+            </li>
+          {% empty %}
+            <li class="muted">No reviews yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:30px">Newly added books</h2>
+  <div class="book-grid">
+    {% for book in latest_books %}
+      {% include "library/_book_card.html" with book=book %}
+    {% empty %}
+      <div class="card empty" style="grid-column:1/-1">
+        <h3>The catalog is empty</h3>
+        <a class="btn" href="{% url 'book_create' %}">Add the first book</a>
+      </div>
+    {% endfor %}
+  </div>
 {% endblock %}

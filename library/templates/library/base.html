@@ -4,32 +4,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Library{% endblock %} | My Library</title>
+  <title>{% block title %}Dashboard{% endblock %} | My Library</title>
   <link rel="stylesheet" href="{% static 'library/style.css' %}">
 </head>
 <body>
-  <nav>
-    <a class="brand" href="{% url 'home' %}">My Library</a>
-    <a href="{% url 'book_list' %}">Books</a>
-    <a href="{% url 'author_list' %}">Authors</a>
-    <a href="{% url 'category_list' %}">Categories</a>
-    <a href="{% url 'member_list' %}">Members</a>
-    <a href="{% url 'borrow_list' %}">Borrows</a>
-    <span class="spacer"></span>
-    <a href="/api/">API</a>
-    <a href="/admin/">Admin</a>
-  </nav>
+<div class="app">
 
-  <main>
-    {% if messages %}
-      <ul class="messages">
-        {% for message in messages %}
-          <li class="{{ message.tags }}">{{ message }}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark">L</span>
+      <span class="brand-text">My Library<small>Management System</small></span>
+    </a>
+    <nav>
+      <div class="nav-title">Overview</div>
+      <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'home' %}">Dashboard</a>
 
-    {% block content %}{% endblock %}
-  </main>
+      <div class="nav-title">Catalog</div>
+      <a class="nav-link {% if '/books/' in request.path %}active{% endif %}" href="{% url 'book_list' %}">Books</a>
+      <a class="nav-link {% if '/authors/' in request.path %}active{% endif %}" href="{% url 'author_list' %}">Authors</a>
+      <a class="nav-link {% if '/categories/' in request.path %}active{% endif %}" href="{% url 'category_list' %}">Categories</a>
+
+      <div class="nav-title">Circulation</div>
+      <a class="nav-link {% if '/borrows/' in request.path %}active{% endif %}" href="{% url 'borrow_list' %}">Borrowing</a>
+      <a class="nav-link {% if '/reservations/' in request.path %}active{% endif %}" href="{% url 'reservation_list' %}">Reservations</a>
+      <a class="nav-link {% if '/fines/' in request.path %}active{% endif %}" href="{% url 'fine_list' %}">Fines</a>
+
+      <div class="nav-title">Community</div>
+      <a class="nav-link {% if '/members/' in request.path %}active{% endif %}" href="{% url 'member_list' %}">Members</a>
+      <a class="nav-link {% if '/events/' in request.path %}active{% endif %}" href="{% url 'event_list' %}">Events</a>
+      <a class="nav-link {% if '/requests/' in request.path %}active{% endif %}" href="{% url 'request_list' %}">Book requests</a>
+
+      <div class="nav-title">Developer</div>
+      <a class="nav-link" href="/api/">REST API</a>
+      <a class="nav-link" href="/admin/">Admin panel</a>
+    </nav>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <form action="{% url 'book_list' %}" method="get">
+        <input type="text" name="q" placeholder="Search books or authors...">
+        <button class="btn sm" type="submit">Search</button>
+      </form>
+      <span class="topbar-date">{% now "l, d F Y" %}</span>
+    </header>
+
+    <main>
+      {% for message in messages %}
+        <div class="alert {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">My Library &middot; Built with Django &amp; Django REST Framework</footer>
+  </div>
+
+</div>
 </body>
 </html>

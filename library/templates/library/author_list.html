@@ -1,21 +1,34 @@
 {% extends "library/base.html" %}
 {% block title %}Authors{% endblock %}
 {% block content %}
-  <h1>Authors</h1>
-  {% for author in authors %}
-    <div class="card">
-      <a href="{{ author.get_absolute_url }}"><strong>{{ author.name }}</strong></a>
-      <span class="muted">({{ author.books.count }} book{{ author.books.count|pluralize }})</span>
-    </div>
-  {% empty %}
-    <p>No authors yet.</p>
-  {% endfor %}
+  <div class="page-header"><div><h1>Authors</h1><p>The writers behind your collection.</p></div></div>
+
+  <form method="get" class="filters">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search authors by name">
+    <button class="btn" type="submit">Search</button>
+    <a class="btn outline" href="{% url 'author_list' %}">Reset</a>
+  </form>
+
+  <div class="grid cols-3">
+    {% for author in authors %}
+      <a class="card" href="{{ author.get_absolute_url }}" style="color:inherit">
+        <div class="person">
+          <span class="avatar">{{ author.name|slice:":1" }}</span>
+          <div><h3 style="margin:0">{{ author.name }}</h3>
+            <span class="muted small">{{ author.book_total }} book{{ author.book_total|pluralize }}</span></div>
+        </div>
+        <p class="muted small" style="margin:12px 0 0">{{ author.bio|truncatechars:90|default:"No bio yet." }}</p>
+      </a>
+    {% empty %}
+      <div class="card empty" style="grid-column:1/-1"><h3>No authors found</h3></div>
+    {% endfor %}
+  </div>
 
   {% if is_paginated %}
     <div class="pagination">
-      {% if page_obj.has_previous %}<a class="btn small" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      {% if page_obj.has_previous %}<a class="btn outline sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">&larr; Previous</a>{% endif %}
       <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
-      {% if page_obj.has_next %}<a class="btn small" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+      {% if page_obj.has_next %}<a class="btn outline sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">Next &rarr;</a>{% endif %}
     </div>
   {% endif %}
 {% endblock %}

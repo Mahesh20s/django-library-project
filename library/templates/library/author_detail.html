@@ -1,15 +1,21 @@
 {% extends "library/base.html" %}
 {% block title %}{{ author.name }}{% endblock %}
 {% block content %}
-  <h1>{{ author.name }}</h1>
-  <p>{{ author.bio|default:"No bio yet." }}</p>
-  <h2>Books by {{ author.name }}</h2>
-  <ul>
+  <p class="muted small"><a href="{% url 'author_list' %}">Authors</a> &rsaquo; {{ author.name }}</p>
+  <div class="card">
+    <div class="person">
+      <span class="avatar lg">{{ author.name|slice:":1" }}</span>
+      <div><h1 style="margin:0">{{ author.name }}</h1>
+        <p class="muted" style="margin:4px 0 0">{{ author.bio|default:"No bio has been added yet." }}</p></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:26px">Books by {{ author.name }}</h2>
+  <div class="book-grid">
     {% for book in author.books.all %}
-      <li><a href="{{ book.get_absolute_url }}">{{ book.title }}</a> ({{ book.published_year }})</li>
+      {% include "library/_book_card.html" with book=book %}
     {% empty %}
-      <li>No books yet.</li>
+      <div class="card empty" style="grid-column:1/-1">No books by this author yet.</div>
     {% endfor %}
-  </ul>
-  <a class="btn" href="{% url 'author_list' %}">Back to authors</a>
+  </div>
 {% endblock %}

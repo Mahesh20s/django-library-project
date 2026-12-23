@@ -1,41 +1,105 @@
 {% extends "library/base.html" %}
 {% block title %}{{ book.title }}{% endblock %}
 {% block content %}
-  <div class="card">
-    <h1>{{ book.title }}</h1>
-    <p>by <a href="{% url 'author_detail' book.author.pk %}">{{ book.author.name }}</a>
-       | {{ book.category.name }} | {{ book.published_year }}</p>
-    <p>ISBN: {{ book.isbn }} | Price: Rs.{{ book.price }}
-       | Publisher: {{ book.publisher|default:"Not set" }}</p>
-    <p>{{ book.description|default:"No description yet." }}</p>
-    <p>
-      {% if book.copies_available > 0 %}
-        <span class="badge">{{ book.copies_available }} copies available</span>
-      {% else %}
-        <span class="badge red">Out of stock</span>
-      {% endif %}
-      {% if avg_rating %}<span class="badge grey">Average rating: {{ avg_rating|floatformat:1 }}/5</span>{% endif %}
-    </p>
-    <a class="btn small" href="{% url 'book_update' book.pk %}">Edit</a>
-    <a class="btn small danger" href="{% url 'book_delete' book.pk %}">Delete</a>
-    <a class="btn small" href="{% url 'book_list' %}">Back to list</a>
+  <p class="muted small"><a href="{% url 'book_list' %}">Books</a> &rsaquo; {{ book.category.name }} &rsaquo; {{ book.title }}</p>
+
+  <div class="card detail">
+    <div class="cover big" style="--c: {{ book.cover_color }}">
+      <span class="cover-letter">{{ book.title|slice:":1" }}</span>
+      <span class="cover-cat">{{ book.category.name }}</span>
+    </div>
+
+    <div>
+      <h1>{{ book.title }}</h1>
+      <p class="muted">by <a href="{% url 'author_detail' book.author.pk %}">{{ book.author.name }}</a></p>
+      <p>
+        {% if book.copies_available > 0 %}
+          <span class="badge green">{{ book.copies_available }} cop{{ book.copies_available|pluralize:"y,ies" }} available</span>
+        {% else %}
+          <span class="badge red">Out of stock</span>
+        {% endif %}
+        {% if avg_rating %}<span class="badge amber">&#9733; {{ avg_rating|floatformat:1 }} / 5</span>{% endif %}
+        <span class="badge blue">Borrowed {{ times_borrowed }} time{{ times_borrowed|pluralize }}</span>
+      </p>
+
+      <p>{{ book.description|default:"No description has been added yet." }}</p>
+
+      <dl class="facts">
+        <div><dt>Price</dt><dd>Rs.{{ book.price|floatformat:"-2" }}</dd></div>
+        <div><dt>Published</dt><dd>{{ book.published_year }}</dd></div>
+        <div><dt>Language</dt><dd>{{ book.language }}</dd></div>
+        <div><dt>ISBN</dt><dd>{{ book.isbn }}</dd></div>
+        <div><dt>Publisher</dt><dd>{{ book.publisher|default:"Not set" }}</dd></div>
+        <div><dt>Category</dt><dd>{{ book.category.name }}</dd></div>
+      </dl>
+
+      <div class="actions">
+        {% if book.copies_available > 0 %}
+          <a class="btn" href="{% url 'borrow_create' %}?book={{ book.pk }}">Issue this book</a>
+        {% endif %}
+        <a class="btn outline" href="{% url 'book_update' book.pk %}">Edit</a>
+        <a class="btn danger" href="{% url 'book_delete' book.pk %}">Delete</a>
+      </div>
+    </div>
   </div>
 
-  <h2>Reviews ({{ reviews|length }})</h2>
-  {% for review in reviews %}
-    <div class="card">
-      <strong>{{ review.member.name }}</strong> rated {{ review.rating }}/5
-      <span class="muted">on {{ review.created_at|date:"d M Y" }}</span>
-      <p>{{ review.comment }}</p>
-    </div>
-  {% empty %}
-    <p class="muted">No reviews yet.</p>
-  {% endfor %}
+  <div class="two-col" style="margin-top:22px">
+    <div class="stack">
+      <div class="card">
+        <h2>Reviews ({{ reviews|length }})</h2>
+        <ul class="list">
+          {% for review in reviews %}
+            <li style="align-items:flex-start">
+              <div class="person">
+                <span class="avatar">{{ review.member.name|slice:":1" }}</span>
+                <div>
+                  <strong>{{ review.member.name }}</strong>
+                  <span class="muted small"> &middot; {{ review.created_at|date:"d M Y" }}</span><br>
+                  {{ review.comment|default:"(no comment)" }}
+                </div>
+              </div>
+              {% include "library/_stars.html" with rating=review.rating %}
+            </li>
+          {% empty %}
+            <li class="muted">No reviews yet. Be the first to review this book.</li>
+          {% endfor %}
+        </ul>
+      </div>
 
-  <h3>Add a review</h3>
-  <form method="post" class="card">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn" type="submit">Submit review</button>
-  </form>
+      <div class="card">
+        <h2>Write a review</h2>
+        <form method="post">
+          {% csrf_token %}
+          {% include "library/_form_fields.html" %}
+          <button class="btn" type="submit">Submit review</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <h2>Reserve this book</h2>
+        <p class="muted small">Reserve a copy for a member, especially when it is out of stock.</p>
+        <form method="post" action="{% url 'reserve_book' book.pk %}">
+          {% csrf_token %}
+          {% include "library/_form_fields.html" with form=reserve_form %}
+          <button class="btn outline" type="submit">Reserve</button>
+        </form>
+        {% if waiting %}
+          <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+          <strong class="small">Waiting list ({{ waiting|length }})</strong>
+          <ul class="list">
+            {% for r in waiting %}<li>{{ r.member.name }} <span class="muted small">{{ r.created_at|date:"d M" }}</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if related_books %}
+    <h2 style="margin-top:28px">More in {{ book.category.name }}</h2>
+    <div class="book-grid">
+      {% for b in related_books %}{% include "library/_book_card.html" with book=b %}{% endfor %}
+    </div>
+  {% endif %}
 {% endblock %}

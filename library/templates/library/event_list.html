@@ -1,0 +1,35 @@
+{% extends "library/base.html" %}
+{% block title %}Events{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div><h1>Events</h1><p>Reading clubs, workshops and author talks.</p></div>
+    <div class="actions"><a class="btn" href="{% url 'event_create' %}">Create event</a></div>
+  </div>
+
+  <h2>Upcoming</h2>
+  <div class="grid cols-2" style="margin-bottom:28px">
+    {% for e in upcoming %}
+      <div class="card event">
+        <div class="date-chip"><div class="d">{{ e.event_date|date:"d" }}</div><div class="m">{{ e.event_date|date:"M" }}</div></div>
+        <div>
+          <h3>{{ e.title }}</h3>
+          <p class="muted small" style="margin-bottom:6px">{{ e.event_date|date:"l, h:i A" }}{% if e.location %} &middot; {{ e.location }}{% endif %}</p>
+          <p style="margin:0">{{ e.description|default:"" }}</p>
+        </div>
+      </div>
+    {% empty %}
+      <div class="card empty" style="grid-column:1/-1"><h3>No upcoming events</h3><a class="btn" href="{% url 'event_create' %}">Create the first one</a></div>
+    {% endfor %}
+  </div>
+
+  {% if past %}
+    <h2>Past events</h2>
+    <div class="card">
+      <ul class="list">
+        {% for e in past %}
+          <li><span><strong>{{ e.title }}</strong><br><span class="muted small">{{ e.location }}</span></span><span class="muted small">{{ e.event_date|date:"d M Y" }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+{% endblock %}

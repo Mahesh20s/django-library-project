@@ -1,0 +1,22 @@
+{# One book as a card. Use: {% include "library/_book_card.html" with book=book %} #}
+<a class="book-card" href="{% url 'book_detail' book.pk %}">
+  <div class="cover" style="--c: {{ book.cover_color }}">
+    <span class="cover-letter">{{ book.title|slice:":1" }}</span>
+    <span class="cover-cat">{{ book.category.name }}</span>
+  </div>
+  <div class="book-body">
+    <h3>{{ book.title }}</h3>
+    <span class="muted small">{{ book.author.name }}</span>
+    {% if book.avg_rating %}
+      <span class="stars small">&#9733; {{ book.avg_rating|floatformat:1 }}</span>
+    {% endif %}
+    <div class="book-meta">
+      <strong>Rs.{{ book.price|floatformat:"-2" }}</strong>
+      {% if book.copies_available > 0 %}
+        <span class="badge green">{{ book.copies_available }} in stock</span>
+      {% else %}
+        <span class="badge red">Out of stock</span>
+      {% endif %}
+    </div>
+  </div>
+</a>

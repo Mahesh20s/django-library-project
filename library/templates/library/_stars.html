@@ -1,0 +1,2 @@
+{# Star rating. Use: {% include "library/_stars.html" with rating=review.rating %} #}
+<span class="stars">{% for i in "12345" %}{% if forloop.counter <= rating %}&#9733;{% else %}<span class="off">&#9733;</span>{% endif %}{% endfor %}</span>

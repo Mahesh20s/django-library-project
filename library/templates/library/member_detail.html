@@ -1,0 +1,82 @@
+{% extends "library/base.html" %}
+{% block title %}{{ member.name }}{% endblock %}
+{% block content %}
+  <p class="muted small"><a href="{% url 'member_list' %}">Members</a> &rsaquo; {{ member.name }}</p>
+
+  <div class="card">
+    <div class="person">
+      <span class="avatar lg">{{ member.name|slice:":1" }}</span>
+      <div>
+        <h1 style="margin:0">{{ member.name }}</h1>
+        <p class="muted" style="margin:4px 0 0">{{ member.email }}{% if member.phone %} &middot; {{ member.phone }}{% endif %} &middot; Member since {{ member.joined_date|date:"d M Y" }}</p>
+      </div>
+      {% if unpaid_total %}<span class="badge red" style="margin-left:auto">Owes Rs.{{ unpaid_total|floatformat:"-2" }}</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-top:22px">
+    <div class="stack">
+      <div class="card flush">
+        <div class="card-pad" style="padding-bottom:6px"><h2>Borrowing history</h2></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for b in borrows %}
+              <tr>
+                <td><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
+                <td>{{ b.borrowed_date|date:"d M Y" }}</td>
+                <td>{{ b.due_date|date:"d M Y" }}</td>
+                <td>
+                  {% if b.is_returned %}<span class="badge">Returned</span>
+                  {% elif b.is_overdue %}<span class="badge red">Overdue</span>
+                  {% else %}<span class="badge blue">Borrowed</span>{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4"><div class="empty">This member has not borrowed anything yet.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h2>Reviews written</h2>
+        <ul class="list">
+          {% for r in reviews %}
+            <li><span><a class="title" href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a><br><span class="muted small">{{ r.comment|truncatechars:70 }}</span></span>
+              {% include "library/_stars.html" with rating=r.rating %}</li>
+          {% empty %}<li class="muted">No reviews yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <h2>Reservations</h2>
+        <ul class="list">
+          {% for r in reservations %}
+            <li><a href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a>
+              <span class="badge {% if r.status == 'active' %}amber{% elif r.status == 'fulfilled' %}green{% endif %}">{{ r.get_status_display }}</span></li>
+          {% empty %}<li class="muted">None.</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Fines</h2>
+        <ul class="list">
+          {% for f in fines %}
+            <li><span>{{ f.borrow.book.title }}<br><span class="muted small">Rs.{{ f.amount|floatformat:"-2" }}</span></span>
+              {% if f.paid %}<span class="badge green">Paid</span>{% else %}<span class="badge red">Unpaid</span>{% endif %}</li>
+          {% empty %}<li class="muted">No fines.</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Book requests</h2>
+        <ul class="list">
+          {% for r in requests %}
+            <li>{{ r.title }} <span class="badge">{{ r.get_status_display }}</span></li>
+          {% empty %}<li class="muted">None.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+{% endblock %}
