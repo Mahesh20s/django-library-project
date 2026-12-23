@@ -30,7 +30,7 @@ Browser -> config/urls.py -> library/urls.py -> library/views.py -> library/mode
 | File | What it does |
 |---|---|
 | `static_mockup/books_static.html` | The STATIC "before" page (hardcoded text). Open it in a browser. |
-| `library/models.py` | 8 models: Category, Author, Publisher, Book, Member, Borrow, Review, Fine |
+| `library/models.py` | 12 models: Category, Author, Publisher, Book, Member, Borrow, Review, Fine, Reservation, Announcement, LibraryEvent, BookRequest |
 | `library/forms.py` | ModelForms for Book, Member, Borrow, Review |
 | `library/views.py` | Function-based views (home, book_list, book_detail, borrow_create, return_book) and class-based views (CRUD, lists) |
 | `library/urls.py` | Website URLs |
@@ -76,3 +76,19 @@ Log in for write access at `/api-auth/login/`, or use `curl -u user:pass`.
 
 The website pages have no login on purpose, to keep the code simple while learning.
 Before deploying anywhere public, add authentication, set `DEBUG = False`, and move `SECRET_KEY` to an environment variable.
+
+
+## Version 2: what is new
+
+**4 new models**
+
+| Model | Purpose | Where it appears |
+|---|---|---|
+| Reservation | A member reserves a book (useful when it is out of stock) | Book page, `/reservations/`, member page |
+| Announcement | Notices for the dashboard | Dashboard (add them in the admin panel) |
+| LibraryEvent | Reading clubs, talks, workshops | Dashboard, `/events/` |
+| BookRequest | A member asks the library to buy a book | `/book-requests` page at `/requests/` |
+
+Also new: `Book.language`, a member profile page, a fines page (mark fines paid), borrow/reservation status tabs, sort and "in stock only" filters, and a sidebar dashboard layout.
+
+**New API endpoints:** `/api/reservations/`, `/api/announcements/`, `/api/events/`, `/api/book-requests/`
