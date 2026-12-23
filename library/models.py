@@ -53,7 +53,10 @@ class Book(models.Model):
     published_year = models.PositiveIntegerField()
     copies_available = models.PositiveIntegerField(default=1)
     description = models.TextField(blank=True)
+    language = models.CharField(max_length=30, default="English")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    COVER_COLORS = ["#1f3a5f", "#2e7d6b", "#7c3aed", "#c0392b", "#d97706", "#2563eb"]
 
     class Meta:
         ordering = ["title"]
@@ -63,6 +66,11 @@ class Book(models.Model):
 
     def get_absolute_url(self):
         return reverse("book_detail", args=[self.pk])
+
+    @property
+    def cover_color(self):
+        """A colour for the book's cover card (picked from its id)."""
+        return self.COVER_COLORS[(self.pk or 0) % len(self.COVER_COLORS)]
 
 
 class Member(models.Model):
@@ -124,3 +132,70 @@ class Fine(models.Model):
 
     def __str__(self):
         return f"Fine Rs.{self.amount} for {self.borrow}"
+
+
+class Reservation(models.Model):
+    """A member reserves a book (usually because no copies are available)."""
+    STATUS_CHOICES = [("active", "Active"), ("fulfilled", "Fulfilled"), ("cancelled", "Cancelled")]
+
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="reservations")
+    member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="reservations")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="active")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.member} reserved {self.book}"
+
+
+class Announcement(models.Model):
+    """A notice shown on the dashboard (holiday hours, new arrivals...)."""
+    title = models.CharField(max_length=150)
+    message = models.TextField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
+
+
+class LibraryEvent(models.Model):
+    """Reading clubs, workshops, author talks..."""
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    event_date = models.DateTimeField()
+    location = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        ordering = ["event_date"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_upcoming(self):
+        return self.event_date >= timezone.now()
+
+
+class BookRequest(models.Model):
+    """A member asks the library to buy a book it does not have."""
+    STATUS_CHOICES = [("pending", "Pending"), ("approved", "Approved"),
+                      ("purchased", "Purchased"), ("rejected", "Rejected")]
+
+    member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="book_requests")
+    title = models.CharField(max_length=200)
+    author_name = models.CharField(max_length=100, blank=True)
+    reason = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title

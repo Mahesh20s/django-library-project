@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Category, Author, Publisher, Book, Member, Borrow, Review, Fine
+from .models import (Category, Author, Publisher, Book, Member, Borrow, Review, Fine,
+                     Reservation, Announcement, LibraryEvent, BookRequest)
 
 
 @admin.register(Book)
@@ -21,3 +22,26 @@ admin.site.register(Publisher)
 admin.site.register(Member)
 admin.site.register(Review)
 admin.site.register(Fine)
+
+
+@admin.register(Reservation)
+class ReservationAdmin(admin.ModelAdmin):
+    list_display = ("book", "member", "status", "created_at")
+    list_filter = ("status",)
+
+
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    list_display = ("title", "is_active", "created_at")
+    list_filter = ("is_active",)
+
+
+@admin.register(LibraryEvent)
+class LibraryEventAdmin(admin.ModelAdmin):
+    list_display = ("title", "event_date", "location")
+
+
+@admin.register(BookRequest)
+class BookRequestAdmin(admin.ModelAdmin):
+    list_display = ("title", "member", "status", "created_at")
+    list_filter = ("status",)
