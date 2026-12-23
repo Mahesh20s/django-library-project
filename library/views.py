@@ -2,15 +2,15 @@
 Views for the library website.
 
 Two styles are used on purpose, so you can compare them:
-  * Function-Based Views (FBV): home, book_list, book_detail, borrow_create, return_book
+  * Function-Based Views (FBV): home, book_list, book_detail, borrow_create, ...
   * Class-Based Views (CBV):    everything that ends in ...View
 """
-from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import messages
+from django.contrib.messages.views import SuccessMessageMixin
 from django.core.paginator import Paginator
-from django.db.models import Avg, Q
+from django.db.models import Avg, Count, Q, Sum
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -18,25 +18,57 @@ from django.views.decorators.http import require_POST
 from django.views.generic import (ListView, DetailView, CreateView,
                                   UpdateView, DeleteView)
 
-from .forms import BookForm, MemberForm, BorrowForm, ReviewForm
-from .models import Author, Book, Borrow, Category, Fine, Member
+from .forms import (BookForm, MemberForm, BorrowForm, ReviewForm, ReservationForm,
+                    EventForm, BookRequestForm)
+from .models import (Announcement, Author, Book, BookRequest, Borrow, Category, Fine,
+                     LibraryEvent, Member, Reservation, Review)
 
 FINE_PER_DAY = Decimal("5.00")  # Rs. 5 for every day a book is late
 
 
-# ---------------------------------------------------------------- FBVs
+# ---------------------------------------------------------------- Dashboard
 def home(request):
+    today = timezone.localdate()
+    overdue = Borrow.objects.filter(returned_date__isnull=True, due_date__lt=today) \
+                            .select_related("book", "member")
+
+    categories = list(Category.objects.annotate(total=Count("books")))
+    top = max([c.total for c in categories], default=1) or 1
+    for c in categories:
+        c.pct = int(c.total * 100 / top)
+
     context = {
         "book_count": Book.objects.count(),
         "member_count": Member.objects.count(),
         "borrowed_now": Borrow.objects.filter(returned_date__isnull=True).count(),
-        "latest_books": Book.objects.select_related("author")[:5],
+        "overdue_count": overdue.count(),
+        "reservation_count": Reservation.objects.filter(status="active").count(),
+        "unpaid_fines": Fine.objects.filter(paid=False).aggregate(t=Sum("amount"))["t"] or 0,
+        "announcements": Announcement.objects.filter(is_active=True)[:3],
+        "upcoming_events": LibraryEvent.objects.filter(event_date__gte=timezone.now())[:3],
+        "overdue_borrows": overdue[:5],
+        "popular_books": Book.objects.select_related("author")
+                             .annotate(borrow_count=Count("borrows"))
+                             .order_by("-borrow_count", "title")[:5],
+        "latest_books": Book.objects.select_related("author", "category").order_by("-created_at")[:6],
+        "recent_reviews": Review.objects.select_related("book", "member")[:4],
+        "category_stats": categories,
     }
     return render(request, "library/home.html", context)
 
 
+# ---------------------------------------------------------------- Books
+SORT_OPTIONS = {
+    "title": "title",
+    "newest": "-created_at",
+    "price_low": "price",
+    "price_high": "-price",
+    "year": "-published_year",
+}
+
+
 def book_list(request):
-    books = Book.objects.select_related("author", "category")
+    books = Book.objects.select_related("author", "category").annotate(avg_rating=Avg("reviews__rating"))
 
     q = request.GET.get("q", "").strip()
     if q:
@@ -46,18 +78,27 @@ def book_list(request):
     if category_id:
         books = books.filter(category_id=category_id)
 
-    page = Paginator(books, 6).get_page(request.GET.get("page"))  # 6 books per page
+    if request.GET.get("available") == "1":
+        books = books.filter(copies_available__gt=0)
+
+    sort = request.GET.get("sort", "title")
+    books = books.order_by(SORT_OPTIONS.get(sort, "title"))
+
+    page = Paginator(books, 8).get_page(request.GET.get("page"))  # 8 books per page
     context = {
         "page_obj": page,
         "categories": Category.objects.all(),
         "q": q,
         "selected_category": category_id,
+        "sort": sort,
+        "available": request.GET.get("available") == "1",
+        "total": books.count(),
     }
     return render(request, "library/book_list.html", context)
 
 
 def book_detail(request, pk):
-    book = get_object_or_404(Book.objects.select_related("author", "category"), pk=pk)
+    book = get_object_or_404(Book.objects.select_related("author", "category", "publisher"), pk=pk)
 
     if request.method == "POST":
         form = ReviewForm(request.POST)
@@ -75,8 +116,138 @@ def book_detail(request, pk):
         "reviews": book.reviews.select_related("member"),
         "avg_rating": book.reviews.aggregate(avg=Avg("rating"))["avg"],
         "form": form,
+        "reserve_form": ReservationForm(),
+        "waiting": book.reservations.filter(status="active").select_related("member"),
+        "times_borrowed": book.borrows.count(),
+        "related_books": Book.objects.filter(category=book.category).exclude(pk=book.pk)
+                             .select_related("author", "category")[:4],
     }
     return render(request, "library/book_detail.html", context)
+
+
+class BookCreateView(SuccessMessageMixin, CreateView):
+    model = Book
+    form_class = BookForm
+    template_name = "library/book_form.html"
+    success_message = "Book added to the catalog."
+
+
+class BookUpdateView(SuccessMessageMixin, UpdateView):
+    model = Book
+    form_class = BookForm
+    template_name = "library/book_form.html"
+    success_message = "Book updated."
+
+
+class BookDeleteView(DeleteView):
+    model = Book
+    template_name = "library/book_confirm_delete.html"
+    success_url = reverse_lazy("book_list")
+
+
+# ---------------------------------------------------------------- Authors / categories
+class AuthorListView(ListView):
+    model = Author
+    template_name = "library/author_list.html"
+    context_object_name = "authors"
+    paginate_by = 9
+
+    def get_queryset(self):
+        qs = Author.objects.annotate(book_total=Count("books")).order_by("name")
+        q = self.request.GET.get("q", "").strip()
+        return qs.filter(name__icontains=q) if q else qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["q"] = self.request.GET.get("q", "").strip()
+        return context
+
+
+class AuthorDetailView(DetailView):
+    model = Author
+    template_name = "library/author_detail.html"
+    context_object_name = "author"
+
+
+class CategoryListView(ListView):
+    model = Category
+    template_name = "library/category_list.html"
+    context_object_name = "categories"
+
+    def get_queryset(self):
+        return Category.objects.annotate(book_total=Count("books")).order_by("name")
+
+
+# ---------------------------------------------------------------- Members
+class MemberListView(ListView):
+    model = Member
+    template_name = "library/member_list.html"
+    context_object_name = "members"
+    paginate_by = 10
+
+    def get_queryset(self):
+        qs = Member.objects.annotate(
+            active_borrows=Count("borrows", filter=Q(borrows__returned_date__isnull=True), distinct=True)
+        ).order_by("name")
+        q = self.request.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(Q(name__icontains=q) | Q(email__icontains=q))
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["q"] = self.request.GET.get("q", "").strip()
+        return context
+
+
+class MemberDetailView(DetailView):
+    model = Member
+    template_name = "library/member_detail.html"
+    context_object_name = "member"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        member = self.object
+        context["borrows"] = member.borrows.select_related("book")[:10]
+        context["reservations"] = member.reservations.select_related("book")[:10]
+        context["reviews"] = member.reviews.select_related("book")[:5]
+        context["requests"] = member.book_requests.all()[:5]
+        context["fines"] = Fine.objects.filter(borrow__member=member).select_related("borrow__book")
+        context["unpaid_total"] = context["fines"].filter(paid=False).aggregate(t=Sum("amount"))["t"] or 0
+        return context
+
+
+class MemberCreateView(SuccessMessageMixin, CreateView):
+    model = Member
+    form_class = MemberForm
+    template_name = "library/member_form.html"
+    success_url = reverse_lazy("member_list")
+    success_message = "Member added."
+
+
+# ---------------------------------------------------------------- Borrowing
+class BorrowListView(ListView):
+    model = Borrow
+    template_name = "library/borrow_list.html"
+    context_object_name = "borrows"
+    paginate_by = 10
+
+    def get_queryset(self):
+        qs = Borrow.objects.select_related("book", "member")
+        status = self.request.GET.get("status")
+        today = timezone.localdate()
+        if status == "out":
+            qs = qs.filter(returned_date__isnull=True)
+        elif status == "overdue":
+            qs = qs.filter(returned_date__isnull=True, due_date__lt=today)
+        elif status == "returned":
+            qs = qs.filter(returned_date__isnull=False)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["status"] = self.request.GET.get("status", "")
+        return context
 
 
 def borrow_create(request):
@@ -86,10 +257,13 @@ def borrow_create(request):
             borrow = form.save()
             borrow.book.copies_available -= 1
             borrow.book.save()
+            # If this member had reserved the book, that reservation is now done
+            Reservation.objects.filter(book=borrow.book, member=borrow.member,
+                                       status="active").update(status="fulfilled")
             messages.success(request, f"{borrow.book} issued to {borrow.member}.")
             return redirect("borrow_list")
     else:
-        form = BorrowForm()
+        form = BorrowForm(initial={"book": request.GET.get("book")})
     return render(request, "library/borrow_form.html", {"form": form})
 
 
@@ -108,66 +282,118 @@ def return_book(request, pk):
         messages.warning(request, f"Returned {days_late} day(s) late. Fine: Rs.{FINE_PER_DAY * days_late}")
     else:
         messages.success(request, "Book returned on time.")
+
+    waiting = borrow.book.reservations.filter(status="active").count()
+    if waiting:
+        messages.info(request, f"{waiting} member(s) are waiting for this book.")
     return redirect("borrow_list")
 
 
-# ---------------------------------------------------------------- CBVs
-class BookCreateView(CreateView):
-    model = Book
-    form_class = BookForm
-    template_name = "library/book_form.html"  # after save -> Book.get_absolute_url
-
-
-class BookUpdateView(UpdateView):
-    model = Book
-    form_class = BookForm
-    template_name = "library/book_form.html"
-
-
-class BookDeleteView(DeleteView):
-    model = Book
-    template_name = "library/book_confirm_delete.html"
-    success_url = reverse_lazy("book_list")
-
-
-class AuthorListView(ListView):
-    model = Author
-    template_name = "library/author_list.html"
-    context_object_name = "authors"
-    paginate_by = 8
-
-
-class AuthorDetailView(DetailView):
-    model = Author
-    template_name = "library/author_detail.html"
-    context_object_name = "author"
-
-
-class CategoryListView(ListView):
-    model = Category
-    template_name = "library/category_list.html"
-    context_object_name = "categories"
-
-
-class MemberListView(ListView):
-    model = Member
-    template_name = "library/member_list.html"
-    context_object_name = "members"
-    paginate_by = 8
-
-
-class MemberCreateView(CreateView):
-    model = Member
-    form_class = MemberForm
-    template_name = "library/member_form.html"
-    success_url = reverse_lazy("member_list")
-
-
-class BorrowListView(ListView):
-    model = Borrow
-    template_name = "library/borrow_list.html"
-    context_object_name = "borrows"
+# ---------------------------------------------------------------- Reservations
+class ReservationListView(ListView):
+    model = Reservation
+    template_name = "library/reservation_list.html"
+    context_object_name = "reservations"
     paginate_by = 10
 
     def get_queryset(self):
-        return Borrow.objects.select_related("book", "member")
+        qs = Reservation.objects.select_related("book", "member")
+        status = self.request.GET.get("status")
+        return qs.filter(status=status) if status in ("active", "fulfilled", "cancelled") else qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["status"] = self.request.GET.get("status", "")
+        return context
+
+
+@require_POST
+def reserve_book(request, pk):
+    book = get_object_or_404(Book, pk=pk)
+    form = ReservationForm(request.POST)
+    if form.is_valid():
+        member = form.cleaned_data["member"]
+        if Reservation.objects.filter(book=book, member=member, status="active").exists():
+            messages.warning(request, f"{member} has already reserved this book.")
+        else:
+            Reservation.objects.create(book=book, member=member)
+            messages.success(request, f"{book} reserved for {member}.")
+    else:
+        messages.error(request, "Please choose a member to reserve the book for.")
+    return redirect(book)
+
+
+@require_POST
+def cancel_reservation(request, pk):
+    reservation = get_object_or_404(Reservation, pk=pk, status="active")
+    reservation.status = "cancelled"
+    reservation.save()
+    messages.success(request, "Reservation cancelled.")
+    return redirect("reservation_list")
+
+
+# ---------------------------------------------------------------- Fines
+class FineListView(ListView):
+    model = Fine
+    template_name = "library/fine_list.html"
+    context_object_name = "fines"
+    paginate_by = 10
+
+    def get_queryset(self):
+        return Fine.objects.select_related("borrow__book", "borrow__member").order_by("paid", "-id")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["unpaid_total"] = Fine.objects.filter(paid=False).aggregate(t=Sum("amount"))["t"] or 0
+        context["paid_total"] = Fine.objects.filter(paid=True).aggregate(t=Sum("amount"))["t"] or 0
+        return context
+
+
+@require_POST
+def pay_fine(request, pk):
+    fine = get_object_or_404(Fine, pk=pk, paid=False)
+    fine.paid = True
+    fine.save()
+    messages.success(request, f"Fine of Rs.{fine.amount} marked as paid.")
+    return redirect("fine_list")
+
+
+# ---------------------------------------------------------------- Events
+class EventListView(ListView):
+    model = LibraryEvent
+    template_name = "library/event_list.html"
+    context_object_name = "events"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        now = timezone.now()
+        context["upcoming"] = LibraryEvent.objects.filter(event_date__gte=now)
+        context["past"] = LibraryEvent.objects.filter(event_date__lt=now).order_by("-event_date")[:6]
+        return context
+
+
+class EventCreateView(SuccessMessageMixin, CreateView):
+    model = LibraryEvent
+    form_class = EventForm
+    template_name = "library/event_form.html"
+    success_url = reverse_lazy("event_list")
+    success_message = "Event created."
+
+
+# ---------------------------------------------------------------- Book requests
+class BookRequestListView(ListView):
+    model = BookRequest
+    template_name = "library/bookrequest_list.html"
+    context_object_name = "requests"
+    paginate_by = 10
+
+    def get_queryset(self):
+        return BookRequest.objects.select_related("member")
+
+
+class BookRequestCreateView(SuccessMessageMixin, CreateView):
+    model = BookRequest
+    form_class = BookRequestForm
+    template_name = "library/bookrequest_form.html"
+    success_url = reverse_lazy("request_list")
+    success_message = "Request submitted. The librarian will review it."

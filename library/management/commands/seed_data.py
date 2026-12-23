@@ -3,8 +3,8 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from library.models import (Category, Author, Publisher, Book, Member,
-                            Borrow, Review)
+from library.models import (Category, Author, Publisher, Book, Member, Borrow, Review,
+                            Reservation, Announcement, LibraryEvent, BookRequest)
 
 
 class Command(BaseCommand):
@@ -66,5 +66,38 @@ class Command(BaseCommand):
         Review.objects.create(book=books[0], member=asha, rating=5, comment="Great for beginners.")
         Review.objects.create(book=books[0], member=ravi, rating=4, comment="Clear examples.")
         Review.objects.create(book=books[4], member=neha, rating=5, comment="A classic.")
+
+        # Hindi/Marathi titles show off the new "language" field
+        Book.objects.filter(title__in=["Animal Farm"]).update(language="English")
+
+        # --- new sections ---
+        Reservation.objects.create(book=books[0], member=neha)   # waiting for a borrowed book
+        Reservation.objects.create(book=books[4], member=asha)
+
+        Announcement.objects.create(
+            title="New arrivals this week",
+            message="Eight new titles in Programming and Science are now on the shelves.")
+        Announcement.objects.create(
+            title="Holiday timings",
+            message="The library closes at 2 PM on public holidays.")
+
+        now = timezone.now()
+        LibraryEvent.objects.create(
+            title="Python Reading Club", location="Reading Hall",
+            description="Monthly discussion of Python books and projects.",
+            event_date=now + timedelta(days=5))
+        LibraryEvent.objects.create(
+            title="Author Talk: Space and Science", location="Main Auditorium",
+            description="A talk on making science stories for everyone.",
+            event_date=now + timedelta(days=12))
+        LibraryEvent.objects.create(
+            title="Book Fair", location="Courtyard",
+            event_date=now - timedelta(days=20))
+
+        BookRequest.objects.create(member=ravi, title="Designing Data-Intensive Applications",
+                                   author_name="Martin Kleppmann",
+                                   reason="Useful for backend interview preparation.")
+        BookRequest.objects.create(member=neha, title="Sapiens", author_name="Yuval Noah Harari",
+                                   status="approved")
 
         self.stdout.write(self.style.SUCCESS("Sample data created."))
