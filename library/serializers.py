@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import Category, Author, Publisher, Book, Member, Borrow, Review, Fine
+from .models import (Category, Author, Publisher, Book, Member, Borrow, Review, Fine,
+                     Reservation, Announcement, LibraryEvent, BookRequest)
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -29,7 +30,7 @@ class BookSerializer(serializers.ModelSerializer):
         model = Book
         fields = ["id", "title", "author", "author_name", "category", "category_name",
                   "publisher", "isbn", "price", "published_year",
-                  "copies_available", "description"]
+                  "copies_available", "language", "description"]
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -68,4 +69,30 @@ class ReviewSerializer(serializers.ModelSerializer):
 class FineSerializer(serializers.ModelSerializer):
     class Meta:
         model = Fine
+        fields = "__all__"
+
+
+class ReservationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Reservation
+        fields = "__all__"
+
+
+class AnnouncementSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Announcement
+        fields = "__all__"
+
+
+class LibraryEventSerializer(serializers.ModelSerializer):
+    is_upcoming = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = LibraryEvent
+        fields = "__all__"
+
+
+class BookRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BookRequest
         fields = "__all__"

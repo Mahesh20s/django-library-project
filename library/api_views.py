@@ -6,10 +6,12 @@ from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from .models import Category, Author, Publisher, Book, Member, Borrow, Review, Fine
+from .models import (Category, Author, Publisher, Book, Member, Borrow, Review, Fine,
+                     Reservation, Announcement, LibraryEvent, BookRequest)
 from .serializers import (CategorySerializer, AuthorSerializer, PublisherSerializer,
                           BookSerializer, MemberSerializer, BorrowSerializer,
-                          ReviewSerializer, FineSerializer)
+                          ReviewSerializer, FineSerializer, ReservationSerializer,
+                          AnnouncementSerializer, LibraryEventSerializer, BookRequestSerializer)
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -79,3 +81,23 @@ class ReviewViewSet(viewsets.ModelViewSet):
 class FineViewSet(viewsets.ModelViewSet):
     queryset = Fine.objects.all()
     serializer_class = FineSerializer
+
+
+class ReservationViewSet(viewsets.ModelViewSet):
+    queryset = Reservation.objects.select_related("book", "member")
+    serializer_class = ReservationSerializer
+
+
+class AnnouncementViewSet(viewsets.ModelViewSet):
+    queryset = Announcement.objects.all()
+    serializer_class = AnnouncementSerializer
+
+
+class LibraryEventViewSet(viewsets.ModelViewSet):
+    queryset = LibraryEvent.objects.all()
+    serializer_class = LibraryEventSerializer
+
+
+class BookRequestViewSet(viewsets.ModelViewSet):
+    queryset = BookRequest.objects.select_related("member")
+    serializer_class = BookRequestSerializer

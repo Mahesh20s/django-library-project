@@ -13,5 +13,9 @@ router.register("members", api_views.MemberViewSet)
 router.register("borrows", api_views.BorrowViewSet)
 router.register("reviews", api_views.ReviewViewSet)
 router.register("fines", api_views.FineViewSet)
+router.register("reservations", api_views.ReservationViewSet)
+router.register("announcements", api_views.AnnouncementViewSet)
+router.register("events", api_views.LibraryEventViewSet)
+router.register("book-requests", api_views.BookRequestViewSet)
 
 urlpatterns = [path("", include(router.urls))]
