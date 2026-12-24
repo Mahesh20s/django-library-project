@@ -1,7 +1,8 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% block title %}{{ member.name }}{% endblock %}
 {% block content %}
-  <p class="muted small"><a href="{% url 'member_list' %}">Members</a> &rsaquo; {{ member.name }}</p>
+  <p class="muted small"><a href="{% url 'member_list' %}">{% t "member_detail" "Members" %}</a> &rsaquo; {{ member.name }}</p>
 
   <div class="card">
     <div class="person">
@@ -11,10 +12,10 @@
         <p class="muted" style="margin:4px 0 0">{{ member.email }}{% if member.phone %} &middot; {{ member.phone }}{% endif %} &middot; Member since {{ member.joined_date|date:"d M Y" }}</p>
       </div>
       <div class="actions" style="margin-left:auto">
-        {% if unpaid_total %}<span class="badge red">Owes Rs.{{ unpaid_total|floatformat:"-2" }}</span>{% endif %}
+        {% if unpaid_total %}<span class="badge red">{% t "member_detail" "Owes Rs." %}{{ unpaid_total|floatformat:"-2" }}</span>{% endif %}
         {% if user.is_staff %}
-          <a class="btn outline sm" href="{% url 'member_update' member.pk %}">Edit</a>
-          <a class="btn danger sm" href="{% url 'member_delete' member.pk %}">Delete</a>
+          <a class="btn outline sm" href="{% url 'member_update' member.pk %}">{% t "member_detail" "Edit" %}</a>
+          <a class="btn danger sm" href="{% url 'member_delete' member.pk %}">{% t "member_detail" "Delete" %}</a>
         {% endif %}
       </div>
     </div>
@@ -23,64 +24,64 @@
   <div class="two-col" style="margin-top:22px">
     <div class="stack">
       <div class="card flush">
-        <div class="card-pad" style="padding-bottom:6px"><h2>Borrowing history</h2></div>
+        <div class="card-pad" style="padding-bottom:6px"><h2>{% t "member_detail" "Borrowing history" %}</h2></div>
         <div class="table-wrap"><table class="responsive">
-          <thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
+          <thead><tr><th>{% t "member_detail" "Book" %}</th><th>{% t "member_detail" "Borrowed" %}</th><th>{% t "member_detail" "Due" %}</th><th>{% t "member_detail" "Status" %}</th></tr></thead>
           <tbody>
             {% for b in borrows %}
               <tr>
-                <td data-label="Book"><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
-                <td data-label="Borrowed">{{ b.borrowed_date|date:"d M Y" }}</td>
-                <td data-label="Due">{{ b.due_date|date:"d M Y" }}</td>
-                <td data-label="Status">
-                  {% if b.is_returned %}<span class="badge">Returned</span>
-                  {% elif b.is_overdue %}<span class="badge red">Overdue</span>
-                  {% else %}<span class="badge blue">Borrowed</span>{% endif %}
+                <td data-label="{% t "member_detail" "Book" %}"><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
+                <td data-label="{% t "member_detail" "Borrowed" %}">{{ b.borrowed_date|date:"d M Y" }}</td>
+                <td data-label="{% t "member_detail" "Due" %}">{{ b.due_date|date:"d M Y" }}</td>
+                <td data-label="{% t "member_detail" "Status" %}">
+                  {% if b.is_returned %}<span class="badge">{% t "member_detail" "Returned" %}</span>
+                  {% elif b.is_overdue %}<span class="badge red">{% t "member_detail" "Overdue" %}</span>
+                  {% else %}<span class="badge blue">{% t "member_detail" "Borrowed" %}</span>{% endif %}
                 </td>
               </tr>
             {% empty %}
-              <tr><td colspan="4"><div class="empty">This member has not borrowed anything yet.</div></td></tr>
+              <tr><td colspan="4"><div class="empty">{% t "member_detail" "This member has not borrowed anything yet." %}</div></td></tr>
             {% endfor %}
           </tbody>
         </table></div>
       </div>
 
       <div class="card">
-        <h2>Reviews written</h2>
+        <h2>{% t "member_detail" "Reviews written" %}</h2>
         <ul class="list">
           {% for r in reviews %}
             <li><span><a class="title" href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a><br><span class="muted small">{{ r.comment|truncatechars:70 }}</span></span>
               {% include "library/_stars.html" with rating=r.rating %}</li>
-          {% empty %}<li class="muted">No reviews yet.</li>{% endfor %}
+          {% empty %}<li class="muted">{% t "member_detail" "No reviews yet." %}</li>{% endfor %}
         </ul>
       </div>
     </div>
 
     <div class="stack">
       <div class="card">
-        <h2>Reservations</h2>
+        <h2>{% t "member_detail" "Reservations" %}</h2>
         <ul class="list">
           {% for r in reservations %}
             <li><a href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a>
               <span class="badge {% if r.status == 'active' %}amber{% elif r.status == 'fulfilled' %}green{% endif %}">{{ r.get_status_display }}</span></li>
-          {% empty %}<li class="muted">None.</li>{% endfor %}
+          {% empty %}<li class="muted">{% t "member_detail" "None." %}</li>{% endfor %}
         </ul>
       </div>
       <div class="card">
-        <h2>Fines</h2>
+        <h2>{% t "member_detail" "Fines" %}</h2>
         <ul class="list">
           {% for f in fines %}
-            <li><span>{{ f.borrow.book.title }}<br><span class="muted small">Rs.{{ f.amount|floatformat:"-2" }}</span></span>
-              {% if f.paid %}<span class="badge green">Paid</span>{% else %}<span class="badge red">Unpaid</span>{% endif %}</li>
-          {% empty %}<li class="muted">No fines.</li>{% endfor %}
+            <li><span>{{ f.borrow.book.title }}<br><span class="muted small">{% t "member_detail" "Rs." %}{{ f.amount|floatformat:"-2" }}</span></span>
+              {% if f.paid %}<span class="badge green">{% t "member_detail" "Paid" %}</span>{% else %}<span class="badge red">{% t "member_detail" "Unpaid" %}</span>{% endif %}</li>
+          {% empty %}<li class="muted">{% t "member_detail" "No fines." %}</li>{% endfor %}
         </ul>
       </div>
       <div class="card">
-        <h2>Book requests</h2>
+        <h2>{% t "member_detail" "Book requests" %}</h2>
         <ul class="list">
           {% for r in requests %}
             <li>{{ r.title }} <span class="badge">{{ r.get_status_display }}</span></li>
-          {% empty %}<li class="muted">None.</li>{% endfor %}
+          {% empty %}<li class="muted">{% t "member_detail" "None." %}</li>{% endfor %}
         </ul>
       </div>
     </div>

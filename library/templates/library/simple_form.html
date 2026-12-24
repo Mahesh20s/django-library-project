@@ -1,14 +1,15 @@
 {% extends "library/base.html" %}
-{% block title %}{% if object %}Edit{% else %}Add{% endif %} {{ what }}{% endblock %}
+{% load sitetext %}
+{% block title %}{% if object %}{% t "simple_form" "Edit" %}{% else %}{% t "simple_form" "Add" %}{% endif %} {{ what }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{% if object %}Edit{% else %}Add{% endif %} {{ what }}</h1></div></div>
+  <div class="page-header"><div><h1>{% if object %}{% t "simple_form" "Edit" %}{% else %}{% t "simple_form" "Add" %}{% endif %} {{ what }}</h1></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
       {% include "library/_form_fields.html" %}
       <div class="form-actions">
-        <button class="btn" type="submit">Save {{ what }}</button>
-        <a class="btn outline" href="{{ back_url }}">Cancel</a>
+        <button class="btn" type="submit">{% t "simple_form" "Save" %} {{ what }}</button>
+        <a class="btn outline" href="{{ back_url }}">{% t "simple_form" "Cancel" %}</a>
       </div>
     </form>
   </div>

@@ -1,14 +1,15 @@
 {% extends "library/base.html" %}
-{% block title %}{% if object %}Edit member{% else %}Add member{% endif %}{% endblock %}
+{% load sitetext %}
+{% block title %}{% if object %}{% t "member_form" "Edit member" %}{% else %}{% t "member_form" "Add member" %}{% endif %}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{% if object %}Edit member{% else %}Add a member{% endif %}</h1><p>{% if object %}Update the details of {{ object.name }}.{% else %}Register a new library member.{% endif %}</p></div></div>
+  <div class="page-header"><div><h1>{% if object %}{% t "member_form" "Edit member" %}{% else %}{% t "member_form" "Add a member" %}{% endif %}</h1><p>{% if object %}{% t "member_form" "Update the details of" %} {{ object.name }}.{% else %}{% t "member_form" "Register a new library member." %}{% endif %}</p></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
       {% include "library/_form_fields.html" %}
       <div class="form-actions">
-        <button class="btn" type="submit">Save member</button>
-        <a class="btn outline" href="{% url 'member_list' %}">Cancel</a>
+        <button class="btn" type="submit">{% t "member_form" "Save member" %}</button>
+        <a class="btn outline" href="{% url 'member_list' %}">{% t "member_form" "Cancel" %}</a>
       </div>
     </form>
   </div>

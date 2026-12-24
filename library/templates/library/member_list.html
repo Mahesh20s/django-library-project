@@ -1,36 +1,37 @@
 {% extends "library/base.html" %}
-{% block title %}Members{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "member_list" "Members" %}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>Members</h1><p>People registered with the library.</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'member_create' %}">Add member</a></div>{% endif %}
+    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'member_create' %}">{% t "member_list" "Add member" %}</a></div>{% endif %}
   </div>
 
   <form method="get" class="filters">
-    <input type="text" name="q" value="{{ q }}" placeholder="Search by name or email">
-    <button class="btn" type="submit">Search</button>
-    <a class="btn outline" href="{% url 'member_list' %}">Reset</a>
+    <input type="text" name="q" value="{{ q }}" placeholder="{% t "member_list" "Search by name or email" %}">
+    <button class="btn" type="submit">{% t "member_list" "Search" %}</button>
+    <a class="btn outline" href="{% url 'member_list' %}">{% t "member_list" "Reset" %}</a>
   </form>
 
   <div class="card flush">
     <div class="table-wrap">
       <table class="responsive">
-        <thead><tr><th>Member</th><th>Phone</th><th>Joined</th><th>Books out</th></tr></thead>
+        <thead><tr><th>{% t "member_list" "Member" %}</th><th>{% t "member_list" "Phone" %}</th><th>{% t "member_list" "Joined" %}</th><th>{% t "member_list" "Books out" %}</th></tr></thead>
         <tbody>
           {% for m in members %}
             <tr>
-              <td data-label="Member">
+              <td data-label="{% t "member_list" "Member" %}">
                 <a class="person" href="{% url 'member_detail' m.pk %}">
                   <span class="avatar">{{ m.name|slice:":1" }}</span>
                   <span><strong>{{ m.name }}</strong><br><span class="muted small">{{ m.email }}</span></span>
                 </a>
               </td>
-              <td data-label="Phone">{{ m.phone|default:"-" }}</td>
-              <td data-label="Joined">{{ m.joined_date|date:"d M Y" }}</td>
-              <td data-label="Books out">{% if m.active_borrows %}<span class="badge blue">{{ m.active_borrows }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+              <td data-label="{% t "member_list" "Phone" %}">{{ m.phone|default:"-" }}</td>
+              <td data-label="{% t "member_list" "Joined" %}">{{ m.joined_date|date:"d M Y" }}</td>
+              <td data-label="{% t "member_list" "Books out" %}">{% if m.active_borrows %}<span class="badge blue">{{ m.active_borrows }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="4"><div class="empty">No members found.</div></td></tr>
+            <tr><td colspan="4"><div class="empty">{% t "member_list" "No members found." %}</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -40,7 +41,7 @@
   {% if is_paginated %}
     <div class="pagination">
       {% if page_obj.has_previous %}<a class="btn outline sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">&larr; Previous</a>{% endif %}
-      <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      <span>{% t "member_list" "Page" %} {{ page_obj.number }} {% t "member_list" "of" %} {{ paginator.num_pages }}</span>
       {% if page_obj.has_next %}<a class="btn outline sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">Next &rarr;</a>{% endif %}
     </div>
   {% endif %}

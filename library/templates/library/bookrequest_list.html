@@ -1,32 +1,33 @@
 {% extends "library/base.html" %}
-{% block title %}Book requests{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "bookrequest_list" "Book requests" %}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>Book requests</h1><p>Books members would like the library to buy. Staff can approve or reject them with Edit.</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'request_create' %}">New request</a></div>{% endif %}
+    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'request_create' %}">{% t "bookrequest_list" "New request" %}</a></div>{% endif %}
   </div>
 
   <div class="card flush">
     <div class="table-wrap">
       <table class="responsive">
-        <thead><tr><th>Book</th><th>Requested by</th><th>Reason</th><th>Date</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>{% t "bookrequest_list" "Book" %}</th><th>{% t "bookrequest_list" "Requested by" %}</th><th>{% t "bookrequest_list" "Reason" %}</th><th>{% t "bookrequest_list" "Date" %}</th><th>{% t "bookrequest_list" "Status" %}</th><th></th></tr></thead>
         <tbody>
           {% for r in requests %}
             <tr>
-              <td data-label="Book"><strong>{{ r.title }}</strong>{% if r.author_name %}<br><span class="muted small">{{ r.author_name }}</span>{% endif %}</td>
-              <td data-label="Requested by"><a href="{% url 'member_detail' r.member.pk %}">{{ r.member.name }}</a></td>
-              <td class="muted" data-label="Reason">{{ r.reason|truncatechars:60|default:"-" }}</td>
-              <td data-label="Date">{{ r.created_at|date:"d M Y" }}</td>
-              <td data-label="Status"><span class="badge {% if r.status == 'approved' or r.status == 'purchased' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td>
+              <td data-label="{% t "bookrequest_list" "Book" %}"><strong>{{ r.title }}</strong>{% if r.author_name %}<br><span class="muted small">{{ r.author_name }}</span>{% endif %}</td>
+              <td data-label="{% t "bookrequest_list" "Requested by" %}"><a href="{% url 'member_detail' r.member.pk %}">{{ r.member.name }}</a></td>
+              <td class="muted" data-label="{% t "bookrequest_list" "Reason" %}">{{ r.reason|truncatechars:60|default:"-" }}</td>
+              <td data-label="{% t "bookrequest_list" "Date" %}">{{ r.created_at|date:"d M Y" }}</td>
+              <td data-label="{% t "bookrequest_list" "Status" %}"><span class="badge {% if r.status == 'approved' or r.status == 'purchased' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td>
               <td class="right">
                 {% if user.is_staff %}
-                  <a class="btn outline sm" href="{% url 'request_update' r.pk %}">Edit</a>
-                  <a class="btn danger sm" href="{% url 'request_delete' r.pk %}">Delete</a>
+                  <a class="btn outline sm" href="{% url 'request_update' r.pk %}">{% t "bookrequest_list" "Edit" %}</a>
+                  <a class="btn danger sm" href="{% url 'request_delete' r.pk %}">{% t "bookrequest_list" "Delete" %}</a>
                 {% endif %}
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6"><div class="empty">No requests yet.</div></td></tr>
+            <tr><td colspan="6"><div class="empty">{% t "bookrequest_list" "No requests yet." %}</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

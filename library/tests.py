@@ -399,3 +399,31 @@ class PublisherAnnouncementPageTests(TestCase):
         for name in ["publisher_create", "announcement_create"]:
             self.assertEqual(self.client.get(reverse(name)).status_code, 302)
 
+
+
+class EditablePageTextTests(TestCase):
+    def test_default_text_then_admin_edit_shows_on_page(self):
+        from library.models import DashboardPage
+        self.assertContains(self.client.get("/"), "A quick look at what is happening")
+        self.client.force_login(get_user_model().objects.create_superuser("root", password="pw"))
+        row = DashboardPage.objects.get()
+        self.client.post(reverse("admin:library_dashboardpage_change", args=[row.pk]),
+                         {"heading": "Home", "description": "Welcome, readers."})
+        self.assertContains(self.client.get("/"), "Welcome, readers.")
+
+    def test_every_page_has_its_own_text(self):
+        from library.context_processors import PAGES
+        self.client.force_login(get_user_model().objects.create_superuser("root", password="pw"))
+        for name, model in PAGES.items():
+            model.objects.update(heading=f"Edited {name}")
+            self.assertContains(self.client.get(reverse(name)), f"Edited {name}")
+
+
+class SiteTextTests(TestCase):
+    def test_admin_wording_replaces_menu_and_search_text(self):
+        from library.models import SiteText
+        SiteText.objects.filter(page="base", original="Books").update(text="Our Books")
+        SiteText.objects.filter(original="Search books or authors...").update(text="Find a book")
+        response = self.client.get("/")
+        self.assertContains(response, "Our Books")
+        self.assertContains(response, 'placeholder="Find a book"')

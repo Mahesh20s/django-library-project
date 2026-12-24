@@ -1,45 +1,46 @@
 {% extends "library/base.html" %}
-{% block title %}Borrowing{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "borrow_list" "Borrowing" %}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>Borrowing</h1><p>Every book issued, and where it stands.</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'borrow_create' %}">Issue a book</a></div>{% endif %}
+    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'borrow_create' %}">{% t "borrow_list" "Issue a book" %}</a></div>{% endif %}
   </div>
 
   <div class="tabs">
-    <a class="tab {% if not status %}active{% endif %}" href="{% url 'borrow_list' %}">All</a>
-    <a class="tab {% if status == 'out' %}active{% endif %}" href="?status=out">Currently out</a>
-    <a class="tab {% if status == 'overdue' %}active{% endif %}" href="?status=overdue">Overdue</a>
-    <a class="tab {% if status == 'returned' %}active{% endif %}" href="?status=returned">Returned</a>
+    <a class="tab {% if not status %}active{% endif %}" href="{% url 'borrow_list' %}">{% t "borrow_list" "All" %}</a>
+    <a class="tab {% if status == 'out' %}active{% endif %}" href="?status=out">{% t "borrow_list" "Currently out" %}</a>
+    <a class="tab {% if status == 'overdue' %}active{% endif %}" href="?status=overdue">{% t "borrow_list" "Overdue" %}</a>
+    <a class="tab {% if status == 'returned' %}active{% endif %}" href="?status=returned">{% t "borrow_list" "Returned" %}</a>
   </div>
 
   <div class="card flush">
     <div class="table-wrap">
       <table class="responsive">
-        <thead><tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>{% t "borrow_list" "Book" %}</th><th>{% t "borrow_list" "Member" %}</th><th>{% t "borrow_list" "Borrowed" %}</th><th>{% t "borrow_list" "Due" %}</th><th>{% t "borrow_list" "Status" %}</th><th></th></tr></thead>
         <tbody>
           {% for b in borrows %}
             <tr>
-              <td data-label="Book"><a href="{% url 'book_detail' b.book.pk %}"><strong>{{ b.book.title }}</strong></a></td>
-              <td data-label="Member"><a href="{% url 'member_detail' b.member.pk %}">{{ b.member.name }}</a></td>
-              <td data-label="Borrowed">{{ b.borrowed_date|date:"d M Y" }}</td>
-              <td data-label="Due">{{ b.due_date|date:"d M Y" }}</td>
-              <td data-label="Status">
-                {% if b.is_returned %}<span class="badge">Returned {{ b.returned_date|date:"d M" }}</span>
-                {% elif b.is_overdue %}<span class="badge red">Overdue</span>
-                {% else %}<span class="badge blue">Borrowed</span>{% endif %}
+              <td data-label="{% t "borrow_list" "Book" %}"><a href="{% url 'book_detail' b.book.pk %}"><strong>{{ b.book.title }}</strong></a></td>
+              <td data-label="{% t "borrow_list" "Member" %}"><a href="{% url 'member_detail' b.member.pk %}">{{ b.member.name }}</a></td>
+              <td data-label="{% t "borrow_list" "Borrowed" %}">{{ b.borrowed_date|date:"d M Y" }}</td>
+              <td data-label="{% t "borrow_list" "Due" %}">{{ b.due_date|date:"d M Y" }}</td>
+              <td data-label="{% t "borrow_list" "Status" %}">
+                {% if b.is_returned %}<span class="badge">{% t "borrow_list" "Returned" %} {{ b.returned_date|date:"d M" }}</span>
+                {% elif b.is_overdue %}<span class="badge red">{% t "borrow_list" "Overdue" %}</span>
+                {% else %}<span class="badge blue">{% t "borrow_list" "Borrowed" %}</span>{% endif %}
               </td>
               <td class="right">
                 {% if not b.is_returned and user.is_staff %}
                   <form method="post" action="{% url 'return_book' b.pk %}">
                     {% csrf_token %}
-                    <button class="btn success sm" type="submit">Mark returned</button>
+                    <button class="btn success sm" type="submit">{% t "borrow_list" "Mark returned" %}</button>
                   </form>
                 {% endif %}
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6"><div class="empty">No borrow records here.</div></td></tr>
+            <tr><td colspan="6"><div class="empty">{% t "borrow_list" "No borrow records here." %}</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

@@ -1,14 +1,15 @@
 {% extends "library/base.html" %}
-{% block title %}Issue a book{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "borrow_form" "Issue a book" %}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>Issue a book</h1><p>Lend a book to a member. The default loan period is 14 days.</p></div></div>
+  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
       {% include "library/_form_fields.html" %}
       <div class="form-actions">
-        <button class="btn" type="submit">Issue book</button>
-        <a class="btn outline" href="{% url 'borrow_list' %}">Cancel</a>
+        <button class="btn" type="submit">{% t "borrow_form" "Issue book" %}</button>
+        <a class="btn outline" href="{% url 'borrow_list' %}">{% t "borrow_form" "Cancel" %}</a>
       </div>
     </form>
   </div>

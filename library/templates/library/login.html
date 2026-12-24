@@ -1,16 +1,17 @@
 {% extends "library/base.html" %}
-{% block title %}Staff login{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "login" "Staff login" %}{% endblock %}
 {% block content %}
   <div class="card form-card" style="margin:30px auto">
-    <h1>Staff login</h1>
-    <p class="muted">Anyone can browse the library. Only staff can add, edit or delete records.</p>
+    <h1>{{ page_text.heading }}</h1>
+    <p class="muted">{{ page_text.description }}</p>
     <form method="post">
       {% csrf_token %}
       {% include "library/_form_fields.html" %}
       <input type="hidden" name="next" value="{{ next }}">
       <div class="form-actions">
-        <button class="btn" type="submit">Log in</button>
-        <a class="btn outline" href="{% url 'home' %}">Cancel</a>
+        <button class="btn" type="submit">{% t "login" "Log in" %}</button>
+        <a class="btn outline" href="{% url 'home' %}">{% t "login" "Cancel" %}</a>
       </div>
     </form>
   </div>

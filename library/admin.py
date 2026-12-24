@@ -1,4 +1,6 @@
 from django.contrib import admin
+from .context_processors import PAGES
+from .models import SiteText
 from .models import (Category, Author, Publisher, Book, Member, Borrow, Review, Fine,
                      Reservation, Announcement, LibraryEvent, BookRequest)
 
@@ -45,3 +47,30 @@ class LibraryEventAdmin(admin.ModelAdmin):
 class BookRequestAdmin(admin.ModelAdmin):
     list_display = ("title", "member", "status", "created_at")
     list_filter = ("status",)
+
+
+# ---------------- Editable page text
+class PageTextAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return not self.model.objects.exists()      # one row per page
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+for page_model in PAGES.values():
+    admin.site.register(page_model, PageTextAdmin)
+
+
+@admin.register(SiteText)
+class SiteTextAdmin(admin.ModelAdmin):
+    list_display = ("original", "page", "text")
+    list_editable = ("text",)
+    list_filter = ("page",)
+    search_fields = ("original", "text")
+    readonly_fields = ("page", "original")
+
+    def has_add_permission(self, request):
+        return False
+
+

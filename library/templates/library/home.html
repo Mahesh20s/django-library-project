@@ -1,27 +1,28 @@
 {% extends "library/base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "home" "Dashboard" %}{% endblock %}
 {% block content %}
   <div class="page-header">
     <div>
-      <h1>Dashboard</h1>
-      <p>A quick look at what is happening in the library today.</p>
+      <h1>{{ page_text.heading }}</h1>
+      <p>{{ page_text.description }}</p>
     </div>
     {% if user.is_staff %}
     <div class="actions">
-      <a class="btn" href="{% url 'borrow_create' %}">Issue a book</a>
-      <a class="btn outline" href="{% url 'book_create' %}">Add book</a>
-      <a class="btn outline" href="{% url 'member_create' %}">Add member</a>
+      <a class="btn" href="{% url 'borrow_create' %}">{% t "home" "Issue a book" %}</a>
+      <a class="btn outline" href="{% url 'book_create' %}">{% t "home" "Add book" %}</a>
+      <a class="btn outline" href="{% url 'member_create' %}">{% t "home" "Add member" %}</a>
     </div>
     {% endif %}
   </div>
 
   <div class="grid stats cols-3" style="margin-bottom:24px">
-    <div class="card stat"><span class="num">{{ book_count }}</span><span class="label">Books in catalog</span></div>
-    <div class="card stat green"><span class="num">{{ member_count }}</span><span class="label">Members</span></div>
-    <div class="card stat purple"><span class="num">{{ borrowed_now }}</span><span class="label">Books borrowed now</span></div>
-    <div class="card stat red"><span class="num">{{ overdue_count }}</span><span class="label">Overdue books</span></div>
-    <div class="card stat teal"><span class="num">{{ reservation_count }}</span><span class="label">Active reservations</span></div>
-    <div class="card stat amber"><span class="num">Rs.{{ unpaid_fines|floatformat:"-2" }}</span><span class="label">Unpaid fines</span></div>
+    <div class="card stat"><span class="num">{{ book_count }}</span><span class="label">{% t "home" "Books in catalog" %}</span></div>
+    <div class="card stat green"><span class="num">{{ member_count }}</span><span class="label">{% t "home" "Members" %}</span></div>
+    <div class="card stat purple"><span class="num">{{ borrowed_now }}</span><span class="label">{% t "home" "Books borrowed now" %}</span></div>
+    <div class="card stat red"><span class="num">{{ overdue_count }}</span><span class="label">{% t "home" "Overdue books" %}</span></div>
+    <div class="card stat teal"><span class="num">{{ reservation_count }}</span><span class="label">{% t "home" "Active reservations" %}</span></div>
+    <div class="card stat amber"><span class="num">{% t "home" "Rs." %}{{ unpaid_fines|floatformat:"-2" }}</span><span class="label">{% t "home" "Unpaid fines" %}</span></div>
   </div>
 
   <div class="two-col">
@@ -29,7 +30,7 @@
 
       {% if announcements %}
       <div class="card">
-        <h2>Announcements</h2>
+        <h2>{% t "home" "Announcements" %}</h2>
         {% for a in announcements %}
           <div class="notice">
             <h3>{{ a.title }}</h3>
@@ -41,37 +42,37 @@
       {% endif %}
 
       <div class="card flush">
-        <div class="card-pad" style="padding-bottom:6px"><h2>Overdue books <a href="{% url 'borrow_list' %}?status=overdue">View all</a></h2></div>
+        <div class="card-pad" style="padding-bottom:6px"><h2>{% t "home" "Overdue books" %} <a href="{% url 'borrow_list' %}?status=overdue">{% t "home" "View all" %}</a></h2></div>
         {% if overdue_borrows %}
         <div class="table-wrap">
           <table class="responsive">
-            <thead><tr><th>Book</th><th>Member</th><th>Due</th></tr></thead>
+            <thead><tr><th>{% t "home" "Book" %}</th><th>{% t "home" "Member" %}</th><th>{% t "home" "Due" %}</th></tr></thead>
             <tbody>
               {% for b in overdue_borrows %}
                 <tr>
-                  <td data-label="Book"><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
-                  <td data-label="Member">{{ b.member.name }}</td>
-                  <td data-label="Due"><span class="badge red">{{ b.due_date|date:"d M Y" }}</span></td>
+                  <td data-label="{% t "home" "Book" %}"><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
+                  <td data-label="{% t "home" "Member" %}">{{ b.member.name }}</td>
+                  <td data-label="{% t "home" "Due" %}"><span class="badge red">{{ b.due_date|date:"d M Y" }}</span></td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
         {% else %}
-          <div class="empty">Nothing overdue. Great!</div>
+          <div class="empty">{% t "home" "Nothing overdue. Great!" %}</div>
         {% endif %}
       </div>
 
       <div class="card">
-        <h2>Most borrowed books</h2>
+        <h2>{% t "home" "Most borrowed books" %}</h2>
         <ul class="list">
           {% for b in popular_books %}
             <li>
               <span><a class="title" href="{% url 'book_detail' b.pk %}">{{ b.title }}</a><br><span class="muted small">{{ b.author.name }}</span></span>
-              <span class="badge blue">{{ b.borrow_count }} borrow{{ b.borrow_count|pluralize }}</span>
+              <span class="badge blue">{{ b.borrow_count }} {% t "home" "borrow" %}{{ b.borrow_count|pluralize }}</span>
             </li>
           {% empty %}
-            <li class="muted">No data yet.</li>
+            <li class="muted">{% t "home" "No data yet." %}</li>
           {% endfor %}
         </ul>
       </div>
@@ -79,53 +80,53 @@
 
     <div class="stack">
       <div class="card">
-        <h2>Upcoming events <a href="{% url 'event_list' %}">View all</a></h2>
+        <h2>{% t "home" "Upcoming events" %} <a href="{% url 'event_list' %}">{% t "home" "View all" %}</a></h2>
         {% for e in upcoming_events %}
           <div class="event" style="margin-bottom:14px">
             <div class="date-chip"><div class="d">{{ e.event_date|date:"d" }}</div><div class="m">{{ e.event_date|date:"M" }}</div></div>
             <div><strong>{{ e.title }}</strong><br><span class="muted small">{{ e.event_date|date:"h:i A" }}{% if e.location %} &middot; {{ e.location }}{% endif %}</span></div>
           </div>
         {% empty %}
-          <p class="muted">No upcoming events.{% if user.is_staff %} <a href="{% url 'event_create' %}">Create one</a>.{% endif %}</p>
+          <p class="muted">{% t "home" "No upcoming events." %}{% if user.is_staff %} <a href="{% url 'event_create' %}">{% t "home" "Create one" %}</a>.{% endif %}</p>
         {% endfor %}
       </div>
 
       <div class="card">
-        <h2>Books by category</h2>
+        <h2>{% t "home" "Books by category" %}</h2>
         {% for c in category_stats %}
           <div class="bar-row">
             <div class="top"><span>{{ c.name }}</span><strong>{{ c.total }}</strong></div>
             <div class="bar"><span style="width: {{ c.pct }}%"></span></div>
           </div>
         {% empty %}
-          <p class="muted">No categories yet.</p>
+          <p class="muted">{% t "home" "No categories yet." %}</p>
         {% endfor %}
       </div>
 
       <div class="card">
-        <h2>Recent reviews</h2>
+        <h2>{% t "home" "Recent reviews" %}</h2>
         <ul class="list">
           {% for r in recent_reviews %}
             <li>
-              <span><a class="title" href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a><br><span class="muted small">by {{ r.member.name }}</span></span>
+              <span><a class="title" href="{% url 'book_detail' r.book.pk %}">{{ r.book.title }}</a><br><span class="muted small">{% t "home" "by" %} {{ r.member.name }}</span></span>
               {% include "library/_stars.html" with rating=r.rating %}
             </li>
           {% empty %}
-            <li class="muted">No reviews yet.</li>
+            <li class="muted">{% t "home" "No reviews yet." %}</li>
           {% endfor %}
         </ul>
       </div>
     </div>
   </div>
 
-  <h2 style="margin-top:30px">Newly added books</h2>
+  <h2 style="margin-top:30px">{% t "home" "Newly added books" %}</h2>
   <div class="book-grid">
     {% for book in latest_books %}
       {% include "library/_book_card.html" with book=book %}
     {% empty %}
       <div class="card empty" style="grid-column:1/-1">
-        <h3>The catalog is empty</h3>
-        {% if user.is_staff %}<a class="btn" href="{% url 'book_create' %}">Add the first book</a>{% endif %}
+        <h3>{% t "home" "The catalog is empty" %}</h3>
+        {% if user.is_staff %}<a class="btn" href="{% url 'book_create' %}">{% t "home" "Add the first book" %}</a>{% endif %}
       </div>
     {% endfor %}
   </div>

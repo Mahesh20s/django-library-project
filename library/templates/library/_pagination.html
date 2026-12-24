@@ -1,10 +1,10 @@
-{# Reusable pagination. Keeps the search/filter values in the links. Use: {% include "library/_pagination.html" %} #}
+{% load sitetext %}{# Reusable pagination. Keeps the search/filter values in the links. Use: {% include "library/_pagination.html" %} #}
 {% if page_obj.has_other_pages %}
   <div class="pagination">
     {% if page_obj.has_previous %}
       <a class="btn outline sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if available %}&available=1{% endif %}{% if status %}&status={{ status }}{% endif %}">&larr; Previous</a>
     {% endif %}
-    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <span>{% t "pagination" "Page" %} {{ page_obj.number }} {% t "pagination" "of" %} {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
       <a class="btn outline sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if available %}&available=1{% endif %}{% if status %}&status={{ status }}{% endif %}">Next &rarr;</a>
     {% endif %}

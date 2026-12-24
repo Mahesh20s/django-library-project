@@ -1,24 +1,25 @@
 {% extends "library/base.html" %}
-{% block title %}Publishers{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "publisher_list" "Publishers" %}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>Publishers</h1><p>Who publishes the books in the collection.</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'publisher_create' %}">Add publisher</a></div>{% endif %}
+    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'publisher_create' %}">{% t "publisher_list" "Add publisher" %}</a></div>{% endif %}
   </div>
   <div class="card">
     <ul class="list">
       {% for item in publishers %}
         <li>
-          <span><strong>{{ item.name }}</strong><br><span class="muted small">{{ item.city|default:"City not set" }} &middot; {{ item.book_total }} book{{ item.book_total|pluralize }}</span></span>
+          <span><strong>{{ item.name }}</strong><br><span class="muted small">{{ item.city|default:"City not set" }} &middot; {{ item.book_total }} {% t "publisher_list" "book" %}{{ item.book_total|pluralize }}</span></span>
           {% if user.is_staff %}
             <span class="actions">
-              <a class="btn outline sm" href="{% url 'publisher_update' item.pk %}">Edit</a>
-              <a class="btn danger sm" href="{% url 'publisher_delete' item.pk %}">Delete</a>
+              <a class="btn outline sm" href="{% url 'publisher_update' item.pk %}">{% t "publisher_list" "Edit" %}</a>
+              <a class="btn danger sm" href="{% url 'publisher_delete' item.pk %}">{% t "publisher_list" "Delete" %}</a>
             </span>
           {% endif %}
         </li>
       {% empty %}
-        <li>No publishers yet.</li>
+        <li>{% t "publisher_list" "No publishers yet." %}</li>
       {% endfor %}
     </ul>
   </div>

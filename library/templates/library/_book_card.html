@@ -1,4 +1,4 @@
-{# One book as a card. Use: {% include "library/_book_card.html" with book=book %} #}
+{% load sitetext %}{# One book as a card. Use: {% include "library/_book_card.html" with book=book %} #}
 <a class="book-card" href="{% url 'book_detail' book.pk %}">
   <div class="cover" style="--c: {{ book.cover_color }}">
     <span class="cover-letter">{{ book.title|slice:":1" }}</span>
@@ -11,11 +11,11 @@
       <span class="stars small">&#9733; {{ book.avg_rating|floatformat:1 }}</span>
     {% endif %}
     <div class="book-meta">
-      <strong>Rs.{{ book.price|floatformat:"-2" }}</strong>
+      <strong>{% t "book_card" "Rs." %}{{ book.price|floatformat:"-2" }}</strong>
       {% if book.copies_available > 0 %}
-        <span class="badge green">{{ book.copies_available }} in stock</span>
+        <span class="badge green">{{ book.copies_available }} {% t "book_card" "in stock" %}</span>
       {% else %}
-        <span class="badge red">Out of stock</span>
+        <span class="badge red">{% t "book_card" "Out of stock" %}</span>
       {% endif %}
     </div>
   </div>

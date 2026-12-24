@@ -1,10 +1,10 @@
-{% load static %}
+{% load sitetext %}{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Dashboard{% endblock %} | My Library</title>
+  <title>{% block title %}{% t "base" "Dashboard" %}{% endblock %} {% t "base" "| My Library" %}</title>
   <link rel="stylesheet" href="{% static 'library/style.css' %}">
 </head>
 <body>
@@ -13,41 +13,41 @@
   <aside class="sidebar">
     <a class="brand" href="{% url 'home' %}">
       <span class="brand-mark">L</span>
-      <span class="brand-text">My Library<small>Management System</small></span>
+      <span class="brand-text">{% t "base" "My Library" %}<small>{% t "base" "Management System" %}</small></span>
     </a>
-    <button class="nav-burger" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <button class="nav-burger" type="button" aria-expanded="false" aria-controls="main-nav">{% t "base" "Menu" %}</button>
     <nav id="main-nav">
-      <div class="nav-title">Overview</div>
-      <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'home' %}">Dashboard</a>
+      <div class="nav-title">{% t "base" "Overview" %}</div>
+      <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'home' %}">{% t "base" "Dashboard" %}</a>
 
-      <div class="nav-title">Catalog</div>
-      <a class="nav-link {% if '/books/' in request.path %}active{% endif %}" href="{% url 'book_list' %}">Books</a>
-      <a class="nav-link {% if '/authors/' in request.path %}active{% endif %}" href="{% url 'author_list' %}">Authors</a>
-      <a class="nav-link {% if '/categories/' in request.path %}active{% endif %}" href="{% url 'category_list' %}">Categories</a>
-      <a class="nav-link {% if '/publishers/' in request.path %}active{% endif %}" href="{% url 'publisher_list' %}">Publishers</a>
+      <div class="nav-title">{% t "base" "Catalog" %}</div>
+      <a class="nav-link {% if '/books/' in request.path %}active{% endif %}" href="{% url 'book_list' %}">{% t "base" "Books" %}</a>
+      <a class="nav-link {% if '/authors/' in request.path %}active{% endif %}" href="{% url 'author_list' %}">{% t "base" "Authors" %}</a>
+      <a class="nav-link {% if '/categories/' in request.path %}active{% endif %}" href="{% url 'category_list' %}">{% t "base" "Categories" %}</a>
+      <a class="nav-link {% if '/publishers/' in request.path %}active{% endif %}" href="{% url 'publisher_list' %}">{% t "base" "Publishers" %}</a>
 
-      <div class="nav-title">Circulation</div>
-      <a class="nav-link {% if '/borrows/' in request.path %}active{% endif %}" href="{% url 'borrow_list' %}">Borrowing</a>
-      <a class="nav-link {% if '/reservations/' in request.path %}active{% endif %}" href="{% url 'reservation_list' %}">Reservations</a>
-      <a class="nav-link {% if '/fines/' in request.path %}active{% endif %}" href="{% url 'fine_list' %}">Fines</a>
+      <div class="nav-title">{% t "base" "Circulation" %}</div>
+      <a class="nav-link {% if '/borrows/' in request.path %}active{% endif %}" href="{% url 'borrow_list' %}">{% t "base" "Borrowing" %}</a>
+      <a class="nav-link {% if '/reservations/' in request.path %}active{% endif %}" href="{% url 'reservation_list' %}">{% t "base" "Reservations" %}</a>
+      <a class="nav-link {% if '/fines/' in request.path %}active{% endif %}" href="{% url 'fine_list' %}">{% t "base" "Fines" %}</a>
 
-      <div class="nav-title">Community</div>
-      <a class="nav-link {% if '/members/' in request.path %}active{% endif %}" href="{% url 'member_list' %}">Members</a>
-      <a class="nav-link {% if '/events/' in request.path %}active{% endif %}" href="{% url 'event_list' %}">Events</a>
-      <a class="nav-link {% if '/requests/' in request.path %}active{% endif %}" href="{% url 'request_list' %}">Book requests</a>
-      <a class="nav-link {% if '/announcements/' in request.path %}active{% endif %}" href="{% url 'announcement_list' %}">Announcements</a>
+      <div class="nav-title">{% t "base" "Community" %}</div>
+      <a class="nav-link {% if '/members/' in request.path %}active{% endif %}" href="{% url 'member_list' %}">{% t "base" "Members" %}</a>
+      <a class="nav-link {% if '/events/' in request.path %}active{% endif %}" href="{% url 'event_list' %}">{% t "base" "Events" %}</a>
+      <a class="nav-link {% if '/requests/' in request.path %}active{% endif %}" href="{% url 'request_list' %}">{% t "base" "Book requests" %}</a>
+      <a class="nav-link {% if '/announcements/' in request.path %}active{% endif %}" href="{% url 'announcement_list' %}">{% t "base" "Announcements" %}</a>
 
-      <div class="nav-title">Developer</div>
-      <a class="nav-link" href="/api/">REST API</a>
-      <a class="nav-link" href="/admin/">Admin panel</a>
+      <div class="nav-title">{% t "base" "Developer" %}</div>
+      <a class="nav-link" href="/api/">{% t "base" "REST API" %}</a>
+      <a class="nav-link" href="/admin/">{% t "base" "Admin panel" %}</a>
     </nav>
   </aside>
 
   <div class="content">
     <header class="topbar">
       <form action="{% url 'book_list' %}" method="get">
-        <input type="text" name="q" placeholder="Search books or authors...">
-        <button class="btn sm" type="submit">Search</button>
+        <input type="text" name="q" placeholder="{% t "base" "Search books or authors..." %}">
+        <button class="btn sm" type="submit">{% t "base" "Search" %}</button>
       </form>
       <span class="topbar-date">{% now "l, d F Y" %}</span>
       <div class="auth-box">
@@ -55,10 +55,10 @@
           <span class="muted small">{{ user.get_username }}{% if user.is_staff %} &middot; staff{% endif %}</span>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
-            <button class="btn outline sm" type="submit">Log out</button>
+            <button class="btn outline sm" type="submit">{% t "base" "Log out" %}</button>
           </form>
         {% else %}
-          <a class="btn sm" href="{% url 'login' %}?next={{ request.path }}">Staff login</a>
+          <a class="btn sm" href="{% url 'login' %}?next={{ request.path }}">{% t "base" "Staff login" %}</a>
         {% endif %}
       </div>
     </header>

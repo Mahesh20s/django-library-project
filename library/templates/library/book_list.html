@@ -1,29 +1,30 @@
 {% extends "library/base.html" %}
-{% block title %}Books{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "book_list" "Books" %}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>Books</h1><p>{{ total }} book{{ total|pluralize }} found</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'book_create' %}">Add book</a></div>{% endif %}
+    <div><h1>{{ page_text.heading }}</h1><p>{% if page_text.description %}{{ page_text.description }} &middot; {% endif %}{{ total }} {% t "book_list" "book" %}{{ total|pluralize }} {% t "book_list" "found" %}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'book_create' %}">{% t "book_list" "Add book" %}</a></div>{% endif %}
   </div>
 
   <form method="get" class="filters">
-    <input type="text" name="q" value="{{ q }}" placeholder="Search by title or author">
+    <input type="text" name="q" value="{{ q }}" placeholder="{% t "book_list" "Search by title or author" %}">
     <select name="category">
-      <option value="">All categories</option>
+      <option value="">{% t "book_list" "All categories" %}</option>
       {% for c in categories %}
         <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
       {% endfor %}
     </select>
     <select name="sort">
-      <option value="title" {% if sort == "title" %}selected{% endif %}>Sort: Title A-Z</option>
-      <option value="newest" {% if sort == "newest" %}selected{% endif %}>Sort: Newest added</option>
-      <option value="price_low" {% if sort == "price_low" %}selected{% endif %}>Sort: Price low to high</option>
-      <option value="price_high" {% if sort == "price_high" %}selected{% endif %}>Sort: Price high to low</option>
-      <option value="year" {% if sort == "year" %}selected{% endif %}>Sort: Publication year</option>
+      <option value="title" {% if sort == "title" %}selected{% endif %}>{% t "book_list" "Sort: Title A-Z" %}</option>
+      <option value="newest" {% if sort == "newest" %}selected{% endif %}>{% t "book_list" "Sort: Newest added" %}</option>
+      <option value="price_low" {% if sort == "price_low" %}selected{% endif %}>{% t "book_list" "Sort: Price low to high" %}</option>
+      <option value="price_high" {% if sort == "price_high" %}selected{% endif %}>{% t "book_list" "Sort: Price high to low" %}</option>
+      <option value="year" {% if sort == "year" %}selected{% endif %}>{% t "book_list" "Sort: Publication year" %}</option>
     </select>
-    <label class="check"><input type="checkbox" name="available" value="1" {% if available %}checked{% endif %}> In stock only</label>
-    <button class="btn" type="submit">Apply</button>
-    <a class="btn outline" href="{% url 'book_list' %}">Reset</a>
+    <label class="check"><input type="checkbox" name="available" value="1" {% if available %}checked{% endif %}> {% t "book_list" "In stock only" %}</label>
+    <button class="btn" type="submit">{% t "book_list" "Apply" %}</button>
+    <a class="btn outline" href="{% url 'book_list' %}">{% t "book_list" "Reset" %}</a>
   </form>
 
   <div class="book-grid">
@@ -31,8 +32,8 @@
       {% include "library/_book_card.html" with book=book %}
     {% empty %}
       <div class="card empty" style="grid-column:1/-1">
-        <h3>No books match your search</h3>
-        <p>Try a different word or clear the filters.</p>
+        <h3>{% t "book_list" "No books match your search" %}</h3>
+        <p>{% t "book_list" "Try a different word or clear the filters." %}</p>
       </div>
     {% endfor %}
   </div>

@@ -1,24 +1,25 @@
 {% extends "library/base.html" %}
-{% block title %}Announcements{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "announcement_list" "Announcements" %}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>Announcements</h1><p>Notices from the library.</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'announcement_create' %}">Add announcement</a></div>{% endif %}
+    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'announcement_create' %}">{% t "announcement_list" "Add announcement" %}</a></div>{% endif %}
   </div>
   <div class="card">
     <ul class="list">
       {% for item in announcements %}
         <li>
-          <span><strong>{{ item.title }}</strong>{% if not item.is_active %} (hidden){% endif %}<br>{{ item.message }}<br><span class="muted small">{{ item.created_at|date:"d M Y" }}</span></span>
+          <span><strong>{{ item.title }}</strong>{% if not item.is_active %} {% t "announcement_list" "(hidden)" %}{% endif %}<br>{{ item.message }}<br><span class="muted small">{{ item.created_at|date:"d M Y" }}</span></span>
           {% if user.is_staff %}
             <span class="actions">
-              <a class="btn outline sm" href="{% url 'announcement_update' item.pk %}">Edit</a>
-              <a class="btn danger sm" href="{% url 'announcement_delete' item.pk %}">Delete</a>
+              <a class="btn outline sm" href="{% url 'announcement_update' item.pk %}">{% t "announcement_list" "Edit" %}</a>
+              <a class="btn danger sm" href="{% url 'announcement_delete' item.pk %}">{% t "announcement_list" "Delete" %}</a>
             </span>
           {% endif %}
         </li>
       {% empty %}
-        <li>No announcements yet.</li>
+        <li>{% t "announcement_list" "No announcements yet." %}</li>
       {% endfor %}
     </ul>
   </div>

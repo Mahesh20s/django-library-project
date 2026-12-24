@@ -1,7 +1,8 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% block title %}{{ author.name }}{% endblock %}
 {% block content %}
-  <p class="muted small"><a href="{% url 'author_list' %}">Authors</a> &rsaquo; {{ author.name }}</p>
+  <p class="muted small"><a href="{% url 'author_list' %}">{% t "author_detail" "Authors" %}</a> &rsaquo; {{ author.name }}</p>
   <div class="card">
     <div class="person">
       <span class="avatar lg">{{ author.name|slice:":1" }}</span>
@@ -10,12 +11,12 @@
     </div>
   </div>
 
-  <h2 style="margin-top:26px">Books by {{ author.name }}</h2>
+  <h2 style="margin-top:26px">{% t "author_detail" "Books by" %} {{ author.name }}</h2>
   <div class="book-grid">
     {% for book in author.books.all %}
       {% include "library/_book_card.html" with book=book %}
     {% empty %}
-      <div class="card empty" style="grid-column:1/-1">No books by this author yet.</div>
+      <div class="card empty" style="grid-column:1/-1">{% t "author_detail" "No books by this author yet." %}</div>
     {% endfor %}
   </div>
 {% endblock %}

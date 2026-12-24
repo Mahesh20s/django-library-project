@@ -1,17 +1,18 @@
 {% extends "library/base.html" %}
-{% block title %}{% if object %}Edit book{% else %}Add book{% endif %}{% endblock %}
+{% load sitetext %}
+{% block title %}{% if object %}{% t "book_form" "Edit book" %}{% else %}{% t "book_form" "Add book" %}{% endif %}{% endblock %}
 {% block content %}
   <div class="page-header"><div>
-    <h1>{% if object %}Edit book{% else %}Add a new book{% endif %}</h1>
-    <p>{% if object %}Update the details of "{{ object.title }}".{% else %}Fill in the details to add a book to the catalog.{% endif %}</p>
+    <h1>{% if object %}{% t "book_form" "Edit book" %}{% else %}{% t "book_form" "Add a new book" %}{% endif %}</h1>
+    <p>{% if object %}Update the details of "{{ object.title }}".{% else %}{% t "book_form" "Fill in the details to add a book to the catalog." %}{% endif %}</p>
   </div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
       {% include "library/_form_fields.html" %}
       <div class="form-actions">
-        <button class="btn" type="submit">Save book</button>
-        <a class="btn outline" href="{% url 'book_list' %}">Cancel</a>
+        <button class="btn" type="submit">{% t "book_form" "Save book" %}</button>
+        <a class="btn outline" href="{% url 'book_list' %}">{% t "book_form" "Cancel" %}</a>
       </div>
     </form>
   </div>

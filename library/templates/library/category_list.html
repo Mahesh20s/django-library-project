@@ -1,7 +1,8 @@
 {% extends "library/base.html" %}
-{% block title %}Categories{% endblock %}
+{% load sitetext %}
+{% block title %}{% t "category_list" "Categories" %}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>Categories</h1><p>Browse the collection by subject.</p></div></div>
+  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
   <div class="grid cols-3 stats">
     {% for category in categories %}
       <a class="card stat" href="{% url 'book_list' %}?category={{ category.id }}" style="color:inherit">
@@ -9,7 +10,7 @@
         <span class="label">{{ category.name }}</span>
       </a>
     {% empty %}
-      <div class="card empty" style="grid-column:1/-1"><h3>No categories yet</h3><p>Add some in the admin panel.</p></div>
+      <div class="card empty" style="grid-column:1/-1"><h3>{% t "category_list" "No categories yet" %}</h3><p>{% t "category_list" "Add some in the admin panel." %}</p></div>
     {% endfor %}
   </div>
 {% endblock %}

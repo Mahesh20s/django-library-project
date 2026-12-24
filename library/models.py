@@ -202,3 +202,97 @@ class BookRequest(models.Model):
 
     def __str__(self):
         return self.title
+
+
+# ---------------------------------------------------------------- Editable page text (one model per page)
+class PageText(models.Model):
+    """Shared behaviour only; abstract, so it has no table of its own."""
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.heading
+
+
+class DashboardPage(PageText):
+    heading = models.CharField(max_length=100, default="Dashboard")
+    description = models.TextField(blank=True, default="A quick look at what is happening in the library today.")
+
+
+class BookPage(PageText):
+    heading = models.CharField(max_length=100, default="Books")
+    description = models.TextField(blank=True, default="")
+
+
+class AuthorPage(PageText):
+    heading = models.CharField(max_length=100, default="Authors")
+    description = models.TextField(blank=True, default="The writers behind your collection.")
+
+
+class CategoryPage(PageText):
+    heading = models.CharField(max_length=100, default="Categories")
+    description = models.TextField(blank=True, default="Browse the collection by subject.")
+
+
+class PublisherPage(PageText):
+    heading = models.CharField(max_length=100, default="Publishers")
+    description = models.TextField(blank=True, default="Who publishes the books in the collection.")
+
+
+class AnnouncementPage(PageText):
+    heading = models.CharField(max_length=100, default="Announcements")
+    description = models.TextField(blank=True, default="Notices from the library.")
+
+
+class MemberPage(PageText):
+    heading = models.CharField(max_length=100, default="Members")
+    description = models.TextField(blank=True, default="People registered with the library.")
+
+
+class BorrowPage(PageText):
+    heading = models.CharField(max_length=100, default="Borrowing")
+    description = models.TextField(blank=True, default="Every book issued, and where it stands.")
+
+
+class IssueBookPage(PageText):
+    heading = models.CharField(max_length=100, default="Issue a book")
+    description = models.TextField(blank=True, default="Lend a book to a member. The default loan period is 14 days.")
+
+
+class ReservationPage(PageText):
+    heading = models.CharField(max_length=100, default="Reservations")
+    description = models.TextField(blank=True, default="Members waiting for a book. Reserve from any book page.")
+
+
+class FinePage(PageText):
+    heading = models.CharField(max_length=100, default="Fines")
+    description = models.TextField(blank=True, default="Late fees are created automatically when a book is returned after its due date (Rs.5 per day).")
+
+
+class EventPage(PageText):
+    heading = models.CharField(max_length=100, default="Events")
+    description = models.TextField(blank=True, default="Reading clubs, workshops and author talks.")
+
+
+class BookRequestPage(PageText):
+    heading = models.CharField(max_length=100, default="Book requests")
+    description = models.TextField(blank=True, default="Books members would like the library to buy. Staff can approve or reject them with Edit.")
+
+
+class LoginPage(PageText):
+    heading = models.CharField(max_length=100, default="Staff login")
+    description = models.TextField(blank=True, default="Anyone can browse the library. Only staff can add, edit or delete records.")
+
+
+class SiteText(models.Model):
+    """Every other piece of text on the website: menu, buttons, labels, messages."""
+    page = models.CharField(max_length=50)
+    original = models.CharField(max_length=300)
+    text = models.CharField("new text", max_length=300, blank=True)
+
+    class Meta:
+        unique_together = ("page", "original")
+        ordering = ["page", "original"]
+
+    def __str__(self):
+        return f"{self.page}: {self.original}"
