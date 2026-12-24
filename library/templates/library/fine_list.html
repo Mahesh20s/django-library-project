@@ -3,24 +3,24 @@
 {% block content %}
   <div class="page-header"><div><h1>Fines</h1><p>Late fees are created automatically when a book is returned after its due date (Rs.5 per day).</p></div></div>
 
-  <div class="grid cols-2" style="margin-bottom:22px">
+  <div class="grid stats cols-2" style="margin-bottom:22px">
     <div class="card stat red"><span class="num">Rs.{{ unpaid_total|floatformat:"-2" }}</span><span class="label">Unpaid</span></div>
     <div class="card stat green"><span class="num">Rs.{{ paid_total|floatformat:"-2" }}</span><span class="label">Collected</span></div>
   </div>
 
   <div class="card flush">
     <div class="table-wrap">
-      <table>
+      <table class="responsive">
         <thead><tr><th>Member</th><th>Book</th><th>Amount</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {% for f in fines %}
             <tr>
-              <td><a href="{% url 'member_detail' f.borrow.member.pk %}">{{ f.borrow.member.name }}</a></td>
-              <td>{{ f.borrow.book.title }}</td>
-              <td><strong>Rs.{{ f.amount|floatformat:"-2" }}</strong></td>
-              <td>{% if f.paid %}<span class="badge green">Paid</span>{% else %}<span class="badge red">Unpaid</span>{% endif %}</td>
+              <td data-label="Member"><a href="{% url 'member_detail' f.borrow.member.pk %}">{{ f.borrow.member.name }}</a></td>
+              <td data-label="Book">{{ f.borrow.book.title }}</td>
+              <td data-label="Amount"><strong>Rs.{{ f.amount|floatformat:"-2" }}</strong></td>
+              <td data-label="Status">{% if f.paid %}<span class="badge green">Paid</span>{% else %}<span class="badge red">Unpaid</span>{% endif %}</td>
               <td class="right">
-                {% if not f.paid %}
+                {% if not f.paid and user.is_staff %}
                   <form method="post" action="{% url 'pay_fine' f.pk %}">
                     {% csrf_token %}
                     <button class="btn success sm" type="submit">Mark paid</button>

@@ -27,7 +27,7 @@ class AuthorViewSet(viewsets.ModelViewSet):
 
 
 class PublisherViewSet(viewsets.ModelViewSet):
-    queryset = Publisher.objects.all()
+    queryset = Publisher.objects.order_by("name")
     serializer_class = PublisherSerializer
 
 
@@ -79,7 +79,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
 
 class FineViewSet(viewsets.ModelViewSet):
-    queryset = Fine.objects.all()
+    queryset = Fine.objects.order_by("-id")
     serializer_class = FineSerializer
 
 

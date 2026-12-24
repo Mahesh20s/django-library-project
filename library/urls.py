@@ -1,8 +1,13 @@
+from django.contrib.auth import views as auth_views
 from django.urls import path
 from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+
+    # staff login / logout (Django's built-in views, our own template)
+    path("login/", auth_views.LoginView.as_view(template_name="library/login.html"), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
 
     # books
     path("books/", views.book_list, name="book_list"),
@@ -17,10 +22,22 @@ urlpatterns = [
     path("authors/<int:pk>/", views.AuthorDetailView.as_view(), name="author_detail"),
     path("categories/", views.CategoryListView.as_view(), name="category_list"),
 
+    # publishers and announcements
+    path("publishers/", views.PublisherListView.as_view(), name="publisher_list"),
+    path("publishers/add/", views.PublisherCreateView.as_view(), name="publisher_create"),
+    path("publishers/<int:pk>/edit/", views.PublisherUpdateView.as_view(), name="publisher_update"),
+    path("publishers/<int:pk>/delete/", views.PublisherDeleteView.as_view(), name="publisher_delete"),
+    path("announcements/", views.AnnouncementListView.as_view(), name="announcement_list"),
+    path("announcements/add/", views.AnnouncementCreateView.as_view(), name="announcement_create"),
+    path("announcements/<int:pk>/edit/", views.AnnouncementUpdateView.as_view(), name="announcement_update"),
+    path("announcements/<int:pk>/delete/", views.AnnouncementDeleteView.as_view(), name="announcement_delete"),
+
     # members
     path("members/", views.MemberListView.as_view(), name="member_list"),
     path("members/add/", views.MemberCreateView.as_view(), name="member_create"),
     path("members/<int:pk>/", views.MemberDetailView.as_view(), name="member_detail"),
+    path("members/<int:pk>/edit/", views.MemberUpdateView.as_view(), name="member_update"),
+    path("members/<int:pk>/delete/", views.MemberDeleteView.as_view(), name="member_delete"),
 
     # circulation
     path("borrows/", views.BorrowListView.as_view(), name="borrow_list"),
@@ -34,6 +51,10 @@ urlpatterns = [
     # community
     path("events/", views.EventListView.as_view(), name="event_list"),
     path("events/add/", views.EventCreateView.as_view(), name="event_create"),
+    path("events/<int:pk>/edit/", views.EventUpdateView.as_view(), name="event_update"),
+    path("events/<int:pk>/delete/", views.EventDeleteView.as_view(), name="event_delete"),
     path("requests/", views.BookRequestListView.as_view(), name="request_list"),
     path("requests/add/", views.BookRequestCreateView.as_view(), name="request_create"),
+    path("requests/<int:pk>/edit/", views.BookRequestUpdateView.as_view(), name="request_update"),
+    path("requests/<int:pk>/delete/", views.BookRequestDeleteView.as_view(), name="request_delete"),
 ]

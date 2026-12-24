@@ -1,5 +1,5 @@
 from django import forms
-from .models import Book, Member, Borrow, Review, Reservation, LibraryEvent, BookRequest
+from .models import Book, Member, Borrow, Review, Reservation, LibraryEvent, BookRequest, Publisher, Announcement
 
 
 class BookForm(forms.ModelForm):
@@ -54,8 +54,29 @@ class EventForm(forms.ModelForm):
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 
 
+class BookRequestUpdateForm(forms.ModelForm):
+    """Used by staff to edit a request and change its status (pending, approved...)."""
+    class Meta:
+        model = BookRequest
+        fields = ["title", "author_name", "reason", "status"]
+        widgets = {"reason": forms.Textarea(attrs={"rows": 3})}
+
+
 class BookRequestForm(forms.ModelForm):
     class Meta:
         model = BookRequest
         fields = ["member", "title", "author_name", "reason"]
         widgets = {"reason": forms.Textarea(attrs={"rows": 3})}
+
+
+class PublisherForm(forms.ModelForm):
+    class Meta:
+        model = Publisher
+        fields = ["name", "city"]
+
+
+class AnnouncementForm(forms.ModelForm):
+    class Meta:
+        model = Announcement
+        fields = ["title", "message", "is_active"]
+        widgets = {"message": forms.Textarea(attrs={"rows": 4})}

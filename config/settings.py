@@ -131,14 +131,15 @@ MAILERS = {
 STATIC_URL = 'static/'
 
 # After login/logout, go to the home page
+LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
 # Django REST Framework settings
 REST_FRAMEWORK = {
-    # Anyone can read (GET); you must log in to create/update/delete
+    # Anyone can read (GET); only logged-in STAFF users can create/update/delete
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+        'library.permissions.IsStaffOrReadOnly',
     ],
     # Every list endpoint returns 5 items per page
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',

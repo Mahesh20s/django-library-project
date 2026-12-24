@@ -3,7 +3,7 @@
 {% block content %}
   <div class="page-header">
     <div><h1>Events</h1><p>Reading clubs, workshops and author talks.</p></div>
-    <div class="actions"><a class="btn" href="{% url 'event_create' %}">Create event</a></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'event_create' %}">Create event</a></div>{% endif %}
   </div>
 
   <h2>Upcoming</h2>
@@ -15,10 +15,16 @@
           <h3>{{ e.title }}</h3>
           <p class="muted small" style="margin-bottom:6px">{{ e.event_date|date:"l, h:i A" }}{% if e.location %} &middot; {{ e.location }}{% endif %}</p>
           <p style="margin:0">{{ e.description|default:"" }}</p>
+          {% if user.is_staff %}
+            <div class="actions" style="margin-top:10px">
+              <a class="btn outline sm" href="{% url 'event_update' e.pk %}">Edit</a>
+              <a class="btn danger sm" href="{% url 'event_delete' e.pk %}">Delete</a>
+            </div>
+          {% endif %}
         </div>
       </div>
     {% empty %}
-      <div class="card empty" style="grid-column:1/-1"><h3>No upcoming events</h3><a class="btn" href="{% url 'event_create' %}">Create the first one</a></div>
+      <div class="card empty" style="grid-column:1/-1"><h3>No upcoming events</h3>{% if user.is_staff %}<a class="btn" href="{% url 'event_create' %}">Create the first one</a>{% endif %}</div>
     {% endfor %}
   </div>
 
@@ -27,7 +33,8 @@
     <div class="card">
       <ul class="list">
         {% for e in past %}
-          <li><span><strong>{{ e.title }}</strong><br><span class="muted small">{{ e.location }}</span></span><span class="muted small">{{ e.event_date|date:"d M Y" }}</span></li>
+          <li><span><strong>{{ e.title }}</strong><br><span class="muted small">{{ e.location }}</span></span><span class="muted small">{{ e.event_date|date:"d M Y" }}
+            {% if user.is_staff %}&middot; <a href="{% url 'event_update' e.pk %}">Edit</a> &middot; <a href="{% url 'event_delete' e.pk %}">Delete</a>{% endif %}</span></li>
         {% endfor %}
       </ul>
     </div>

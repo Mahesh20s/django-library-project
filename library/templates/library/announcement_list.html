@@ -1,0 +1,26 @@
+{% extends "library/base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div><h1>Announcements</h1><p>Notices from the library.</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'announcement_create' %}">Add announcement</a></div>{% endif %}
+  </div>
+  <div class="card">
+    <ul class="list">
+      {% for item in announcements %}
+        <li>
+          <span><strong>{{ item.title }}</strong>{% if not item.is_active %} (hidden){% endif %}<br>{{ item.message }}<br><span class="muted small">{{ item.created_at|date:"d M Y" }}</span></span>
+          {% if user.is_staff %}
+            <span class="actions">
+              <a class="btn outline sm" href="{% url 'announcement_update' item.pk %}">Edit</a>
+              <a class="btn danger sm" href="{% url 'announcement_delete' item.pk %}">Delete</a>
+            </span>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>No announcements yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "library/_pagination.html" %}
+{% endblock %}

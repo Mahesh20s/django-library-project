@@ -6,9 +6,13 @@ Two styles are used on purpose, so you can compare them:
   * Class-Based Views (CBV):    everything that ends in ...View
 """
 from decimal import Decimal
+from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth.mixins import UserPassesTestMixin
+from django.contrib.auth.views import redirect_to_login
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Q, Sum
 from django.shortcuts import render, get_object_or_404, redirect
@@ -19,11 +23,38 @@ from django.views.generic import (ListView, DetailView, CreateView,
                                   UpdateView, DeleteView)
 
 from .forms import (BookForm, MemberForm, BorrowForm, ReviewForm, ReservationForm,
-                    EventForm, BookRequestForm)
+                    EventForm, BookRequestForm, BookRequestUpdateForm,
+                    PublisherForm, AnnouncementForm)
 from .models import (Announcement, Author, Book, BookRequest, Borrow, Category, Fine,
-                     LibraryEvent, Member, Reservation, Review)
+                     LibraryEvent, Member, Publisher, Reservation, Review)
 
 FINE_PER_DAY = Decimal("5.00")  # Rs. 5 for every day a book is late
+
+
+# ---------------------------------------------------------------- Access control
+# Rule: anyone can BROWSE the site. Only logged-in STAFF users can CHANGE data.
+def staff_denied(request):
+    """Return None if the user is staff, otherwise a response (login redirect or 403)."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())   # -> /login/?next=...
+    if not request.user.is_staff:
+        raise PermissionDenied                               # logged in, but not staff -> 403
+    return None
+
+
+def staff_required(view_func):
+    """Decorator for function-based views."""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        denied = staff_denied(request)
+        return denied if denied else view_func(request, *args, **kwargs)
+    return wrapper
+
+
+class StaffRequiredMixin(UserPassesTestMixin):
+    """Mixin for class-based views. Put it FIRST in the list of parent classes."""
+    def test_func(self):
+        return self.request.user.is_authenticated and self.request.user.is_staff
 
 
 # ---------------------------------------------------------------- Dashboard
@@ -101,6 +132,9 @@ def book_detail(request, pk):
     book = get_object_or_404(Book.objects.select_related("author", "category", "publisher"), pk=pk)
 
     if request.method == "POST":
+        denied = staff_denied(request)
+        if denied:
+            return denied
         form = ReviewForm(request.POST)
         if form.is_valid():
             review = form.save(commit=False)
@@ -125,21 +159,21 @@ def book_detail(request, pk):
     return render(request, "library/book_detail.html", context)
 
 
-class BookCreateView(SuccessMessageMixin, CreateView):
+class BookCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
     model = Book
     form_class = BookForm
     template_name = "library/book_form.html"
     success_message = "Book added to the catalog."
 
 
-class BookUpdateView(SuccessMessageMixin, UpdateView):
+class BookUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Book
     form_class = BookForm
     template_name = "library/book_form.html"
     success_message = "Book updated."
 
 
-class BookDeleteView(DeleteView):
+class BookDeleteView(StaffRequiredMixin, DeleteView):
     model = Book
     template_name = "library/book_confirm_delete.html"
     success_url = reverse_lazy("book_list")
@@ -217,12 +251,31 @@ class MemberDetailView(DetailView):
         return context
 
 
-class MemberCreateView(SuccessMessageMixin, CreateView):
+class MemberCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
     model = Member
     form_class = MemberForm
     template_name = "library/member_form.html"
     success_url = reverse_lazy("member_list")
     success_message = "Member added."
+
+
+class MemberUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Member
+    form_class = MemberForm
+    template_name = "library/member_form.html"
+    success_message = "Member updated."          # after saving -> Member.get_absolute_url
+
+
+class MemberDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
+    model = Member
+    template_name = "library/confirm_delete.html"
+    success_url = reverse_lazy("member_list")
+    success_message = "Member deleted."
+    extra_context = {
+        "what": "member",
+        "warning": "This also deletes the member's borrow records, reviews and reservations.",
+        "back_url": reverse_lazy("member_list"),
+    }
 
 
 # ---------------------------------------------------------------- Borrowing
@@ -250,6 +303,7 @@ class BorrowListView(ListView):
         return context
 
 
+@staff_required
 def borrow_create(request):
     if request.method == "POST":
         form = BorrowForm(request.POST)
@@ -267,6 +321,7 @@ def borrow_create(request):
     return render(request, "library/borrow_form.html", {"form": form})
 
 
+@staff_required
 @require_POST
 def return_book(request, pk):
     borrow = get_object_or_404(Borrow, pk=pk, returned_date__isnull=True)
@@ -307,6 +362,7 @@ class ReservationListView(ListView):
         return context
 
 
+@staff_required
 @require_POST
 def reserve_book(request, pk):
     book = get_object_or_404(Book, pk=pk)
@@ -323,6 +379,7 @@ def reserve_book(request, pk):
     return redirect(book)
 
 
+@staff_required
 @require_POST
 def cancel_reservation(request, pk):
     reservation = get_object_or_404(Reservation, pk=pk, status="active")
@@ -349,6 +406,7 @@ class FineListView(ListView):
         return context
 
 
+@staff_required
 @require_POST
 def pay_fine(request, pk):
     fine = get_object_or_404(Fine, pk=pk, paid=False)
@@ -372,12 +430,28 @@ class EventListView(ListView):
         return context
 
 
-class EventCreateView(SuccessMessageMixin, CreateView):
+class EventCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
     model = LibraryEvent
     form_class = EventForm
     template_name = "library/event_form.html"
     success_url = reverse_lazy("event_list")
     success_message = "Event created."
+
+
+class EventUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = LibraryEvent
+    form_class = EventForm
+    template_name = "library/event_form.html"
+    success_url = reverse_lazy("event_list")
+    success_message = "Event updated."
+
+
+class EventDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
+    model = LibraryEvent
+    template_name = "library/confirm_delete.html"
+    success_url = reverse_lazy("event_list")
+    success_message = "Event deleted."
+    extra_context = {"what": "event", "warning": "", "back_url": reverse_lazy("event_list")}
 
 
 # ---------------------------------------------------------------- Book requests
@@ -391,9 +465,98 @@ class BookRequestListView(ListView):
         return BookRequest.objects.select_related("member")
 
 
-class BookRequestCreateView(SuccessMessageMixin, CreateView):
+class BookRequestCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
     model = BookRequest
     form_class = BookRequestForm
     template_name = "library/bookrequest_form.html"
     success_url = reverse_lazy("request_list")
     success_message = "Request submitted. The librarian will review it."
+
+
+class BookRequestUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = BookRequest
+    form_class = BookRequestUpdateForm
+    template_name = "library/bookrequest_form.html"
+    success_url = reverse_lazy("request_list")
+    success_message = "Request updated."
+
+
+class BookRequestDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
+    model = BookRequest
+    template_name = "library/confirm_delete.html"
+    success_url = reverse_lazy("request_list")
+    success_message = "Request deleted."
+    extra_context = {"what": "request", "warning": "", "back_url": reverse_lazy("request_list")}
+
+
+# ---------------------------------------------------------------- Publishers and announcements
+class PublisherListView(ListView):
+    template_name = "library/publisher_list.html"
+    context_object_name = "publishers"
+    paginate_by = 10
+
+    def get_queryset(self):
+        return Publisher.objects.annotate(book_total=Count("books")).order_by("name")
+
+
+class AnnouncementListView(ListView):
+    template_name = "library/announcement_list.html"
+    context_object_name = "announcements"
+    paginate_by = 10
+
+    def get_queryset(self):
+        if self.request.user.is_staff:          # staff also see hidden ones
+            return Announcement.objects.all()
+        return Announcement.objects.filter(is_active=True)
+
+
+class PublisherCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Publisher
+    form_class = PublisherForm
+    template_name = "library/simple_form.html"
+    success_url = reverse_lazy("publisher_list")
+    success_message = "Publisher added."
+    extra_context = {"what": "publisher", "back_url": reverse_lazy("publisher_list")}
+
+
+class PublisherUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Publisher
+    form_class = PublisherForm
+    template_name = "library/simple_form.html"
+    success_url = reverse_lazy("publisher_list")
+    success_message = "Publisher updated."
+    extra_context = {"what": "publisher", "back_url": reverse_lazy("publisher_list")}
+
+
+class PublisherDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
+    model = Publisher
+    template_name = "library/confirm_delete.html"
+    success_url = reverse_lazy("publisher_list")
+    success_message = "Publisher deleted."
+    extra_context = {"what": "publisher", "warning": "Books from this publisher are kept, without a publisher.", "back_url": reverse_lazy("publisher_list")}
+
+
+class AnnouncementCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Announcement
+    form_class = AnnouncementForm
+    template_name = "library/simple_form.html"
+    success_url = reverse_lazy("announcement_list")
+    success_message = "Announcement added."
+    extra_context = {"what": "announcement", "back_url": reverse_lazy("announcement_list")}
+
+
+class AnnouncementUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Announcement
+    form_class = AnnouncementForm
+    template_name = "library/simple_form.html"
+    success_url = reverse_lazy("announcement_list")
+    success_message = "Announcement updated."
+    extra_context = {"what": "announcement", "back_url": reverse_lazy("announcement_list")}
+
+
+class AnnouncementDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
+    model = Announcement
+    template_name = "library/confirm_delete.html"
+    success_url = reverse_lazy("announcement_list")
+    success_message = "Announcement deleted."
+    extra_context = {"what": "announcement", "warning": "", "back_url": reverse_lazy("announcement_list")}

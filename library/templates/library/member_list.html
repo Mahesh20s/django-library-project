@@ -3,7 +3,7 @@
 {% block content %}
   <div class="page-header">
     <div><h1>Members</h1><p>People registered with the library.</p></div>
-    <div class="actions"><a class="btn" href="{% url 'member_create' %}">Add member</a></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'member_create' %}">Add member</a></div>{% endif %}
   </div>
 
   <form method="get" class="filters">
@@ -14,20 +14,20 @@
 
   <div class="card flush">
     <div class="table-wrap">
-      <table>
+      <table class="responsive">
         <thead><tr><th>Member</th><th>Phone</th><th>Joined</th><th>Books out</th></tr></thead>
         <tbody>
           {% for m in members %}
             <tr>
-              <td>
+              <td data-label="Member">
                 <a class="person" href="{% url 'member_detail' m.pk %}">
                   <span class="avatar">{{ m.name|slice:":1" }}</span>
                   <span><strong>{{ m.name }}</strong><br><span class="muted small">{{ m.email }}</span></span>
                 </a>
               </td>
-              <td>{{ m.phone|default:"-" }}</td>
-              <td>{{ m.joined_date|date:"d M Y" }}</td>
-              <td>{% if m.active_borrows %}<span class="badge blue">{{ m.active_borrows }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+              <td data-label="Phone">{{ m.phone|default:"-" }}</td>
+              <td data-label="Joined">{{ m.joined_date|date:"d M Y" }}</td>
+              <td data-label="Books out">{% if m.active_borrows %}<span class="badge blue">{{ m.active_borrows }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
             </tr>
           {% empty %}
             <tr><td colspan="4"><div class="empty">No members found.</div></td></tr>

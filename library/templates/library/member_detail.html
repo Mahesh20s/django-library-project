@@ -10,7 +10,13 @@
         <h1 style="margin:0">{{ member.name }}</h1>
         <p class="muted" style="margin:4px 0 0">{{ member.email }}{% if member.phone %} &middot; {{ member.phone }}{% endif %} &middot; Member since {{ member.joined_date|date:"d M Y" }}</p>
       </div>
-      {% if unpaid_total %}<span class="badge red" style="margin-left:auto">Owes Rs.{{ unpaid_total|floatformat:"-2" }}</span>{% endif %}
+      <div class="actions" style="margin-left:auto">
+        {% if unpaid_total %}<span class="badge red">Owes Rs.{{ unpaid_total|floatformat:"-2" }}</span>{% endif %}
+        {% if user.is_staff %}
+          <a class="btn outline sm" href="{% url 'member_update' member.pk %}">Edit</a>
+          <a class="btn danger sm" href="{% url 'member_delete' member.pk %}">Delete</a>
+        {% endif %}
+      </div>
     </div>
   </div>
 
@@ -18,15 +24,15 @@
     <div class="stack">
       <div class="card flush">
         <div class="card-pad" style="padding-bottom:6px"><h2>Borrowing history</h2></div>
-        <div class="table-wrap"><table>
+        <div class="table-wrap"><table class="responsive">
           <thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
           <tbody>
             {% for b in borrows %}
               <tr>
-                <td><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
-                <td>{{ b.borrowed_date|date:"d M Y" }}</td>
-                <td>{{ b.due_date|date:"d M Y" }}</td>
-                <td>
+                <td data-label="Book"><a href="{% url 'book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
+                <td data-label="Borrowed">{{ b.borrowed_date|date:"d M Y" }}</td>
+                <td data-label="Due">{{ b.due_date|date:"d M Y" }}</td>
+                <td data-label="Status">
                   {% if b.is_returned %}<span class="badge">Returned</span>
                   {% elif b.is_overdue %}<span class="badge red">Overdue</span>
                   {% else %}<span class="badge blue">Borrowed</span>{% endif %}

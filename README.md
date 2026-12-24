@@ -72,12 +72,6 @@ Log in for write access at `/api-auth/login/`, or use `curl -u user:pass`.
 4. Add login so only staff can add/edit/delete books (`LoginRequiredMixin`).
 5. Add `/api/books/?category=1` filtering.
 
-## Note
-
-The website pages have no login on purpose, to keep the code simple while learning.
-Before deploying anywhere public, add authentication, set `DEBUG = False`, and move `SECRET_KEY` to an environment variable.
-
-
 ## Version 2: what is new
 
 **4 new models**
@@ -92,3 +86,25 @@ Before deploying anywhere public, add authentication, set `DEBUG = False`, and m
 Also new: `Book.language`, a member profile page, a fines page (mark fines paid), borrow/reservation status tabs, sort and "in stock only" filters, and a sidebar dashboard layout.
 
 **New API endpoints:** `/api/reservations/`, `/api/announcements/`, `/api/events/`, `/api/book-requests/`
+
+
+## Version 3: login, edit/delete pages, responsive layout
+
+**Access rule:** anyone can *browse* the website. Only logged-in **staff** users can *change* data
+(add, edit, delete, issue/return books, reserve, mark fines paid, write reviews).
+
+- Staff log in at `/login/` (any user with `is_staff=True`; `python manage.py createsuperuser` makes one).
+- A visitor who opens a write page is sent to the login page, then back to the page they wanted.
+- A logged-in user who is *not* staff gets a 403 "no permission" page.
+- Buttons for actions a visitor cannot do are hidden in the templates (`{% if user.is_staff %}`).
+- The REST API follows the same rule (`library/permissions.py`): GET is public, POST/PUT/PATCH/DELETE need a staff login.
+
+**New pages:** edit and delete for members, events and book requests (staff can approve or reject a request with Edit).
+
+**Responsive:** works on laptop, tablet and phone. On phones the menu collapses behind a "Menu" button and tables become stacked cards.
+
+**Tests:** 40 tests (`python manage.py test`) cover public pages, access control, staff workflows, edit/delete and every API method (GET, POST, PUT, PATCH, DELETE).
+
+## Before deploying anywhere public
+
+Set `DEBUG = False`, move `SECRET_KEY` to an environment variable, and set `ALLOWED_HOSTS`.

@@ -3,7 +3,7 @@
 {% block content %}
   <div class="page-header">
     <div><h1>Books</h1><p>{{ total }} book{{ total|pluralize }} found</p></div>
-    <div class="actions"><a class="btn" href="{% url 'book_create' %}">Add book</a></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'book_create' %}">Add book</a></div>{% endif %}
   </div>
 
   <form method="get" class="filters">

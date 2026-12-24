@@ -2,7 +2,7 @@
 {% block title %}Categories{% endblock %}
 {% block content %}
   <div class="page-header"><div><h1>Categories</h1><p>Browse the collection by subject.</p></div></div>
-  <div class="grid cols-3">
+  <div class="grid cols-3 stats">
     {% for category in categories %}
       <a class="card stat" href="{% url 'book_list' %}?category={{ category.id }}" style="color:inherit">
         <span class="num">{{ category.book_total }}</span>

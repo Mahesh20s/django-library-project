@@ -33,6 +33,7 @@
         <div><dt>Category</dt><dd>{{ book.category.name }}</dd></div>
       </dl>
 
+      {% if user.is_staff %}
       <div class="actions">
         {% if book.copies_available > 0 %}
           <a class="btn" href="{% url 'borrow_create' %}?book={{ book.pk }}">Issue this book</a>
@@ -40,6 +41,7 @@
         <a class="btn outline" href="{% url 'book_update' book.pk %}">Edit</a>
         <a class="btn danger" href="{% url 'book_delete' book.pk %}">Delete</a>
       </div>
+      {% endif %}
     </div>
   </div>
 
@@ -68,23 +70,31 @@
 
       <div class="card">
         <h2>Write a review</h2>
-        <form method="post">
-          {% csrf_token %}
-          {% include "library/_form_fields.html" %}
-          <button class="btn" type="submit">Submit review</button>
-        </form>
+        {% if user.is_staff %}
+          <form method="post">
+            {% csrf_token %}
+            {% include "library/_form_fields.html" %}
+            <button class="btn" type="submit">Submit review</button>
+          </form>
+        {% else %}
+          <p class="muted">Reviews are added by library staff. <a href="{% url 'login' %}?next={{ request.path }}">Staff login</a></p>
+        {% endif %}
       </div>
     </div>
 
     <div class="stack">
       <div class="card">
         <h2>Reserve this book</h2>
-        <p class="muted small">Reserve a copy for a member, especially when it is out of stock.</p>
-        <form method="post" action="{% url 'reserve_book' book.pk %}">
-          {% csrf_token %}
-          {% include "library/_form_fields.html" with form=reserve_form %}
-          <button class="btn outline" type="submit">Reserve</button>
-        </form>
+        {% if user.is_staff %}
+          <p class="muted small">Reserve a copy for a member, especially when it is out of stock.</p>
+          <form method="post" action="{% url 'reserve_book' book.pk %}">
+            {% csrf_token %}
+            {% include "library/_form_fields.html" with form=reserve_form %}
+            <button class="btn outline" type="submit">Reserve</button>
+          </form>
+        {% else %}
+          <p class="muted small">Staff can reserve a copy for a member here.</p>
+        {% endif %}
         {% if waiting %}
           <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
           <strong class="small">Waiting list ({{ waiting|length }})</strong>

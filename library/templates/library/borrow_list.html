@@ -3,7 +3,7 @@
 {% block content %}
   <div class="page-header">
     <div><h1>Borrowing</h1><p>Every book issued, and where it stands.</p></div>
-    <div class="actions"><a class="btn" href="{% url 'borrow_create' %}">Issue a book</a></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'borrow_create' %}">Issue a book</a></div>{% endif %}
   </div>
 
   <div class="tabs">
@@ -15,22 +15,22 @@
 
   <div class="card flush">
     <div class="table-wrap">
-      <table>
+      <table class="responsive">
         <thead><tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {% for b in borrows %}
             <tr>
-              <td><a href="{% url 'book_detail' b.book.pk %}"><strong>{{ b.book.title }}</strong></a></td>
-              <td><a href="{% url 'member_detail' b.member.pk %}">{{ b.member.name }}</a></td>
-              <td>{{ b.borrowed_date|date:"d M Y" }}</td>
-              <td>{{ b.due_date|date:"d M Y" }}</td>
-              <td>
+              <td data-label="Book"><a href="{% url 'book_detail' b.book.pk %}"><strong>{{ b.book.title }}</strong></a></td>
+              <td data-label="Member"><a href="{% url 'member_detail' b.member.pk %}">{{ b.member.name }}</a></td>
+              <td data-label="Borrowed">{{ b.borrowed_date|date:"d M Y" }}</td>
+              <td data-label="Due">{{ b.due_date|date:"d M Y" }}</td>
+              <td data-label="Status">
                 {% if b.is_returned %}<span class="badge">Returned {{ b.returned_date|date:"d M" }}</span>
                 {% elif b.is_overdue %}<span class="badge red">Overdue</span>
                 {% else %}<span class="badge blue">Borrowed</span>{% endif %}
               </td>
               <td class="right">
-                {% if not b.is_returned %}
+                {% if not b.is_returned and user.is_staff %}
                   <form method="post" action="{% url 'return_book' b.pk %}">
                     {% csrf_token %}
                     <button class="btn success sm" type="submit">Mark returned</button>

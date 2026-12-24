@@ -1,7 +1,7 @@
 {% extends "library/base.html" %}
-{% block title %}Add member{% endblock %}
+{% block title %}{% if object %}Edit member{% else %}Add member{% endif %}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>Add a member</h1><p>Register a new library member.</p></div></div>
+  <div class="page-header"><div><h1>{% if object %}Edit member{% else %}Add a member{% endif %}</h1><p>{% if object %}Update the details of {{ object.name }}.{% else %}Register a new library member.{% endif %}</p></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}

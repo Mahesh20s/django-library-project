@@ -85,6 +85,9 @@ class Member(models.Model):
     def __str__(self):
         return self.name
 
+    def get_absolute_url(self):
+        return reverse("member_detail", args=[self.pk])
+
 
 class Borrow(models.Model):
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="borrows")

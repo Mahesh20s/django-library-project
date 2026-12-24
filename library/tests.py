@@ -1,14 +1,27 @@
+"""
+Automated tests. Run them with:  python manage.py test
+
+Rule being tested: anyone can BROWSE, only logged-in STAFF can CHANGE data.
+"""
 from datetime import timedelta
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import (Announcement, Author, Book, BookRequest, Borrow, Category, Fine,
-                     LibraryEvent, Member, Reservation)
+                     LibraryEvent, Member, Publisher, Reservation, Review)
+
+User = get_user_model()
 
 
-class LibraryTests(TestCase):
+# A fast (insecure) password hasher keeps the tests quick. It is used ONLY while testing.
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class BaseTestCase(TestCase):
+    """Creates a small library plus a staff user and a normal (non-staff) user."""
+
     def setUp(self):
         self.author = Author.objects.create(name="Test Author")
         self.category = Category.objects.create(name="Test Cat")
@@ -16,23 +29,142 @@ class LibraryTests(TestCase):
             title="Test Book", author=self.author, category=self.category,
             isbn="111", price=100, published_year=2020, copies_available=2)
         self.member = Member.objects.create(name="Tester", email="t@example.com")
+        self.staff = User.objects.create_user("staff", password="pw", is_staff=True)
+        self.visitor = User.objects.create_user("visitor", password="pw")
 
-    # ---- website pages
-    def test_pages_load(self):
-        for name, args in [("home", []), ("book_list", []), ("book_detail", [self.book.pk]),
-                           ("author_list", []), ("author_detail", [self.author.pk]),
-                           ("category_list", []), ("member_list", []),
-                           ("borrow_list", []), ("borrow_create", []), ("book_create", []),
-                           ("member_detail", [self.member.pk]), ("reservation_list", []),
-                           ("fine_list", []), ("event_list", []), ("event_create", []),
-                           ("request_list", []), ("request_create", []),
-                           ("member_create", [])]:
+    def login_staff(self):
+        self.client.force_login(self.staff)
+
+    def assertRedirectsToLogin(self, response):
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith("/login/"), response.url)
+
+
+# =========================================================== public pages
+class PublicPagesTests(BaseTestCase):
+    def test_visitors_can_browse_every_read_only_page(self):
+        pages = [("home", []), ("book_list", []), ("book_detail", [self.book.pk]),
+                 ("author_list", []), ("author_detail", [self.author.pk]),
+                 ("category_list", []), ("member_list", []), ("member_detail", [self.member.pk]),
+                 ("borrow_list", []), ("reservation_list", []), ("fine_list", []),
+                 ("event_list", []), ("request_list", []), ("login", [])]
+        for name, args in pages:
             response = self.client.get(reverse(name, args=args))
             self.assertEqual(response.status_code, 200, name)
 
     def test_book_list_shows_database_data_and_search(self):
         self.assertContains(self.client.get(reverse("book_list")), "Test Book")
         self.assertNotContains(self.client.get(reverse("book_list"), {"q": "zzz"}), "Test Book")
+
+    def test_book_list_filters_and_sorting(self):
+        Book.objects.create(title="Empty Shelf", author=self.author, category=self.category,
+                            isbn="222", price=50, published_year=2021, copies_available=0)
+        in_stock = self.client.get(reverse("book_list"), {"available": "1"})
+        self.assertContains(in_stock, "Test Book")
+        self.assertNotContains(in_stock, "Empty Shelf")
+        cheap_first = self.client.get(reverse("book_list"), {"sort": "price_low"})
+        titles = [b.title for b in cheap_first.context["page_obj"]]
+        self.assertEqual(titles, ["Empty Shelf", "Test Book"])
+
+    def test_dashboard_shows_announcements_and_events(self):
+        Announcement.objects.create(title="Hello Readers", message="Welcome")
+        LibraryEvent.objects.create(title="Quiz Night", event_date=timezone.now() + timedelta(days=2))
+        page = self.client.get(reverse("home"))
+        self.assertContains(page, "Hello Readers")
+        self.assertContains(page, "Quiz Night")
+
+    def test_tables_are_marked_for_the_mobile_card_layout(self):
+        Borrow.objects.create(book=self.book, member=self.member)
+        page = self.client.get(reverse("borrow_list"))
+        self.assertContains(page, 'class="responsive"')
+        self.assertContains(page, 'data-label="Status"')
+
+    def test_seed_command_creates_sample_data(self):
+        Book.objects.all().delete()
+        call_command("seed_data", verbosity=0)
+        self.assertGreaterEqual(Book.objects.count(), 8)
+        self.assertTrue(LibraryEvent.objects.exists())
+
+
+# =========================================================== access control
+class AccessControlTests(BaseTestCase):
+    WRITE_PAGES = [("book_create", []), ("member_create", []), ("borrow_create", []),
+                   ("event_create", []), ("request_create", [])]
+
+    def edit_pages(self):
+        event = LibraryEvent.objects.create(title="E", event_date=timezone.now() + timedelta(days=1))
+        req = BookRequest.objects.create(member=self.member, title="R")
+        return [("book_update", [self.book.pk]), ("book_delete", [self.book.pk]),
+                ("member_update", [self.member.pk]), ("member_delete", [self.member.pk]),
+                ("event_update", [event.pk]), ("event_delete", [event.pk]),
+                ("request_update", [req.pk]), ("request_delete", [req.pk])]
+
+    def test_visitors_are_sent_to_login_for_every_write_page(self):
+        for name, args in self.WRITE_PAGES + self.edit_pages():
+            self.assertRedirectsToLogin(self.client.get(reverse(name, args=args)))
+
+    def test_visitors_cannot_post_changes(self):
+        borrow = Borrow.objects.create(book=self.book, member=self.member)
+        fine = Fine.objects.create(borrow=borrow, amount=10)
+        reservation = Reservation.objects.create(book=self.book, member=self.member)
+        self.assertRedirectsToLogin(self.client.post(reverse("return_book", args=[borrow.pk])))
+        self.assertRedirectsToLogin(self.client.post(reverse("pay_fine", args=[fine.pk])))
+        self.assertRedirectsToLogin(self.client.post(reverse("cancel_reservation", args=[reservation.pk])))
+        self.assertRedirectsToLogin(self.client.post(reverse("reserve_book", args=[self.book.pk]),
+                                                     {"member": self.member.pk}))
+        self.assertRedirectsToLogin(self.client.post(reverse("book_detail", args=[self.book.pk]),
+                                                     {"member": self.member.pk, "rating": 5, "comment": "x"}))
+        # nothing changed
+        borrow.refresh_from_db(); fine.refresh_from_db(); reservation.refresh_from_db()
+        self.assertIsNone(borrow.returned_date)
+        self.assertFalse(fine.paid)
+        self.assertEqual(reservation.status, "active")
+        self.assertEqual(Review.objects.count(), 0)
+
+    def test_logged_in_non_staff_gets_403(self):
+        self.client.force_login(self.visitor)
+        response = self.client.get(reverse("book_create"))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.post(reverse("book_delete", args=[self.book.pk])).status_code, 403)
+        self.assertTrue(Book.objects.filter(pk=self.book.pk).exists())
+
+    def test_staff_can_open_every_write_page(self):
+        self.login_staff()
+        for name, args in self.WRITE_PAGES + self.edit_pages():
+            self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200, name)
+
+    def test_buttons_are_hidden_from_visitors_and_shown_to_staff(self):
+        self.assertNotContains(self.client.get(reverse("home")), "Issue a book")
+        self.assertNotContains(self.client.get(reverse("book_detail", args=[self.book.pk])), "Delete")
+        self.assertContains(self.client.get(reverse("home")), "Staff login")
+        self.login_staff()
+        self.assertContains(self.client.get(reverse("home")), "Issue a book")
+        self.assertContains(self.client.get(reverse("book_detail", args=[self.book.pk])), "Delete")
+        self.assertContains(self.client.get(reverse("home")), "Log out")
+
+    def test_login_and_logout(self):
+        response = self.client.post(reverse("login"), {"username": "staff", "password": "pw"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("book_create")).status_code, 200)
+        self.client.post(reverse("logout"))
+        self.assertRedirectsToLogin(self.client.get(reverse("book_create")))
+
+    def test_wrong_password_is_rejected(self):
+        response = self.client.post(reverse("login"), {"username": "staff", "password": "nope"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Please enter a correct")
+
+    def test_login_sends_you_back_to_the_page_you_wanted(self):
+        response = self.client.post(reverse("login") + "?next=/books/add/",
+                                    {"username": "staff", "password": "pw", "next": "/books/add/"})
+        self.assertRedirects(response, "/books/add/", fetch_redirect_response=False)
+
+
+# =========================================================== staff workflows
+class StaffWorkflowTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.login_staff()
 
     def test_borrow_and_return_with_fine(self):
         self.client.post(reverse("borrow_create"), {
@@ -47,36 +179,22 @@ class LibraryTests(TestCase):
         self.assertEqual(self.book.copies_available, 2)
         self.assertEqual(Fine.objects.get().amount, 15)  # 3 days x Rs.5
 
-    # ---- REST API
-    def test_api_read_is_public(self):
-        response = self.client.get("/api/books/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["results"][0]["title"], "Test Book")
+    def test_cannot_borrow_a_book_with_no_copies(self):
+        self.book.copies_available = 0
+        self.book.save()
+        response = self.client.post(reverse("borrow_create"), {
+            "book": self.book.pk, "member": self.member.pk,
+            "due_date": (timezone.localdate() + timedelta(days=14)).isoformat()})
+        self.assertEqual(response.status_code, 200)       # form shown again with an error
+        self.assertContains(response, "No copies")
+        self.assertEqual(Borrow.objects.count(), 0)
 
-    def test_api_write_needs_login(self):
-        payload = {"name": "New Cat"}
-        self.assertEqual(self.client.post("/api/categories/", payload).status_code, 403)
-        user = get_user_model().objects.create_user("u", password="p")
-        self.client.force_login(user)
-        self.assertEqual(self.client.post("/api/categories/", payload).status_code, 201)
-
-    def test_api_search_and_return_action(self):
-        self.assertEqual(self.client.get("/api/books/", {"search": "zzz"}).json()["count"], 0)
-        user = get_user_model().objects.create_user("u2", password="p")
-        self.client.force_login(user)
-        borrow = Borrow.objects.create(book=self.book, member=self.member)
-        response = self.client.post(f"/api/borrows/{borrow.pk}/return/")
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNotNone(response.json()["returned_date"])
-
-    # ---- new features
     def test_reserve_and_cancel(self):
         self.client.post(reverse("reserve_book", args=[self.book.pk]), {"member": self.member.pk})
         reservation = Reservation.objects.get()
         self.assertEqual(reservation.status, "active")
-        # reserving twice does not create a duplicate
         self.client.post(reverse("reserve_book", args=[self.book.pk]), {"member": self.member.pk})
-        self.assertEqual(Reservation.objects.count(), 1)
+        self.assertEqual(Reservation.objects.count(), 1)   # no duplicate
         self.client.post(reverse("cancel_reservation", args=[reservation.pk]))
         reservation.refresh_from_db()
         self.assertEqual(reservation.status, "cancelled")
@@ -95,12 +213,10 @@ class LibraryTests(TestCase):
         fine.refresh_from_db()
         self.assertTrue(fine.paid)
 
-    def test_dashboard_shows_announcements_and_events(self):
-        Announcement.objects.create(title="Hello Readers", message="Welcome")
-        LibraryEvent.objects.create(title="Quiz Night", event_date=timezone.now() + timedelta(days=2))
-        page = self.client.get(reverse("home"))
-        self.assertContains(page, "Hello Readers")
-        self.assertContains(page, "Quiz Night")
+    def test_add_review(self):
+        self.client.post(reverse("book_detail", args=[self.book.pk]),
+                         {"member": self.member.pk, "rating": 5, "comment": "Great"})
+        self.assertEqual(Review.objects.get().rating, 5)
 
     def test_create_event_and_book_request(self):
         self.client.post(reverse("event_create"), {
@@ -111,6 +227,175 @@ class LibraryTests(TestCase):
             "member": self.member.pk, "title": "Sapiens", "author_name": "Harari", "reason": ""})
         self.assertEqual(BookRequest.objects.get().status, "pending")
 
-    def test_new_api_endpoints(self):
-        for name in ("reservations", "announcements", "events", "book-requests"):
+    def test_create_and_edit_and_delete_book(self):
+        self.client.post(reverse("book_create"), {
+            "title": "New Book", "author": self.author.pk, "category": self.category.pk,
+            "isbn": "999", "price": "250.00", "published_year": 2024,
+            "copies_available": 3, "language": "Hindi", "description": ""})
+        book = Book.objects.get(title="New Book")
+        self.assertEqual(book.language, "Hindi")
+        self.client.post(reverse("book_update", args=[book.pk]), {
+            "title": "New Book 2nd Ed", "author": self.author.pk, "category": self.category.pk,
+            "isbn": "999", "price": "300.00", "published_year": 2025,
+            "copies_available": 3, "language": "Hindi", "description": ""})
+        book.refresh_from_db()
+        self.assertEqual(book.title, "New Book 2nd Ed")
+        self.client.post(reverse("book_delete", args=[book.pk]))
+        self.assertFalse(Book.objects.filter(pk=book.pk).exists())
+
+    def test_edit_and_delete_member(self):
+        response = self.client.post(reverse("member_update", args=[self.member.pk]),
+                                    {"name": "Tester Renamed", "email": "t@example.com", "phone": "123"})
+        self.assertRedirects(response, reverse("member_detail", args=[self.member.pk]))
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.name, "Tester Renamed")
+        self.client.post(reverse("member_delete", args=[self.member.pk]))
+        self.assertFalse(Member.objects.filter(pk=self.member.pk).exists())
+
+    def test_edit_and_delete_event(self):
+        event = LibraryEvent.objects.create(title="Old Title", event_date=timezone.now() + timedelta(days=3))
+        self.client.post(reverse("event_update", args=[event.pk]), {
+            "title": "New Title", "description": "", "location": "Hall",
+            "event_date": "2031-05-01T10:00"})
+        event.refresh_from_db()
+        self.assertEqual(event.title, "New Title")
+        self.client.post(reverse("event_delete", args=[event.pk]))
+        self.assertFalse(LibraryEvent.objects.filter(pk=event.pk).exists())
+
+    def test_staff_can_approve_and_delete_book_request(self):
+        req = BookRequest.objects.create(member=self.member, title="Sapiens")
+        self.client.post(reverse("request_update", args=[req.pk]), {
+            "title": "Sapiens", "author_name": "Harari", "reason": "", "status": "approved"})
+        req.refresh_from_db()
+        self.assertEqual(req.status, "approved")
+        self.client.post(reverse("request_delete", args=[req.pk]))
+        self.assertFalse(BookRequest.objects.filter(pk=req.pk).exists())
+
+
+# =========================================================== REST API
+class ApiTests(BaseTestCase):
+    def test_read_is_public(self):
+        response = self.client.get("/api/books/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"][0]["title"], "Test Book")
+
+    def test_every_endpoint_can_be_read(self):
+        for name in ("categories", "authors", "publishers", "books", "members", "borrows",
+                     "reviews", "fines", "reservations", "announcements", "events", "book-requests"):
             self.assertEqual(self.client.get(f"/api/{name}/").status_code, 200, name)
+
+    def test_visitors_cannot_write(self):
+        self.assertEqual(self.client.post("/api/categories/", {"name": "X"}).status_code, 403)
+
+    def test_logged_in_non_staff_cannot_write(self):
+        self.client.force_login(self.visitor)
+        self.assertEqual(self.client.post("/api/categories/", {"name": "X"}).status_code, 403)
+        self.assertEqual(self.client.delete(f"/api/books/{self.book.pk}/").status_code, 403)
+        self.assertTrue(Book.objects.filter(pk=self.book.pk).exists())
+
+    def test_post_creates(self):
+        self.login_staff()
+        response = self.client.post("/api/categories/", {"name": "New Cat"})
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(Category.objects.filter(name="New Cat").exists())
+
+    def test_patch_changes_only_the_fields_sent(self):
+        self.login_staff()
+        response = self.client.patch(f"/api/books/{self.book.pk}/", {"price": "550.00"},
+                                     content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.book.refresh_from_db()
+        self.assertEqual(float(self.book.price), 550.0)
+        self.assertEqual(self.book.title, "Test Book")       # untouched
+
+    def test_put_replaces_the_whole_record(self):
+        self.login_staff()
+        response = self.client.put(f"/api/categories/{self.category.pk}/", {"name": "Renamed"},
+                                   content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.category.refresh_from_db()
+        self.assertEqual(self.category.name, "Renamed")
+
+    def test_put_with_missing_fields_is_rejected(self):
+        self.login_staff()
+        response = self.client.put(f"/api/books/{self.book.pk}/", {"title": "Only a title"},
+                                   content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_delete_removes_the_record(self):
+        self.login_staff()
+        self.assertEqual(self.client.delete(f"/api/books/{self.book.pk}/").status_code, 204)
+        self.assertFalse(Book.objects.filter(pk=self.book.pk).exists())
+
+    def test_missing_record_gives_404(self):
+        self.assertEqual(self.client.get("/api/books/99999/").status_code, 404)
+
+    def test_search_and_ordering(self):
+        self.assertEqual(self.client.get("/api/books/", {"search": "zzz"}).json()["count"], 0)
+        self.assertEqual(self.client.get("/api/books/", {"search": "Test"}).json()["count"], 1)
+        Book.objects.create(title="Cheap", author=self.author, category=self.category,
+                            isbn="333", price=10, published_year=2000)
+        titles = [b["title"] for b in self.client.get("/api/books/", {"ordering": "-price"}).json()["results"]]
+        self.assertEqual(titles, ["Test Book", "Cheap"])
+
+    def test_book_reviews_action(self):
+        Review.objects.create(book=self.book, member=self.member, rating=4, comment="ok")
+        data = self.client.get(f"/api/books/{self.book.pk}/reviews/").json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["rating"], 4)
+
+    def test_borrow_through_api_reduces_stock(self):
+        self.login_staff()
+        response = self.client.post("/api/borrows/", {
+            "book": self.book.pk, "member": self.member.pk,
+            "due_date": (timezone.localdate() + timedelta(days=14)).isoformat()})
+        self.assertEqual(response.status_code, 201)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.copies_available, 1)
+
+    def test_borrow_with_no_copies_is_rejected(self):
+        self.login_staff()
+        self.book.copies_available = 0
+        self.book.save()
+        response = self.client.post("/api/borrows/", {
+            "book": self.book.pk, "member": self.member.pk,
+            "due_date": (timezone.localdate() + timedelta(days=14)).isoformat()})
+        self.assertEqual(response.status_code, 400)
+
+    def test_return_action_adds_fine_and_cannot_repeat(self):
+        self.login_staff()
+        borrow = Borrow.objects.create(book=self.book, member=self.member,
+                                       due_date=timezone.localdate() - timedelta(days=3))
+        response = self.client.post(f"/api/borrows/{borrow.pk}/return/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.json()["returned_date"])
+        self.assertEqual(Fine.objects.get().amount, 15)
+        self.assertEqual(self.client.post(f"/api/borrows/{borrow.pk}/return/").status_code, 400)
+
+
+class PublisherAnnouncementPageTests(TestCase):
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user("boss", password="pw", is_staff=True)
+
+    def test_staff_can_add_edit_delete(self):
+        self.client.force_login(self.staff)
+        for model, name, data in [
+                (Publisher, "publisher", {"name": "Penguin", "city": "Pune"}),
+                (Announcement, "announcement", {"title": "Hi", "message": "Open", "is_active": "on"})]:
+            self.client.post(reverse(f"{name}_create"), data)
+            item = model.objects.get()
+            key = "name" if model is Publisher else "title"
+            self.client.post(reverse(f"{name}_update", args=[item.pk]), {**data, key: "Changed"})
+            item.refresh_from_db()
+            self.assertEqual(str(item), "Changed")
+            self.client.post(reverse(f"{name}_delete", args=[item.pk]))
+            self.assertFalse(model.objects.exists())
+
+    def test_visitors_can_read_but_not_change(self):
+        Announcement.objects.create(title="Secret draft", message="x", is_active=False)
+        response = self.client.get(reverse("announcement_list"))
+        self.assertNotContains(response, "Secret draft")
+        self.assertEqual(self.client.get(reverse("publisher_list")).status_code, 200)
+        for name in ["publisher_create", "announcement_create"]:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 302)
+

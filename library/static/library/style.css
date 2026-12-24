@@ -65,8 +65,10 @@ p { margin: 0 0 .8em; }
   display: flex; align-items: center; gap: 16px; padding: 12px 28px; background: #fff;
   border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5;
 }
-.topbar form { flex: 1; max-width: 480px; display: flex; gap: 8px; }
+.topbar > form { flex: 1; max-width: 480px; display: flex; gap: 8px; }
 .topbar-date { margin-left: auto; color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.auth-box { display: flex; align-items: center; gap: 10px; }
+.auth-box form { margin: 0; }
 main { padding: 28px; width: 100%; max-width: 1200px; flex: 1; }
 .footer { padding: 18px 28px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); background: #fff; }
 
@@ -134,7 +136,7 @@ td form { margin: 0; }
 /* forms */
 .field { margin-bottom: 16px; }
 .field label { display: block; font-weight: 600; margin-bottom: 5px; font-size: .9rem; }
-input[type=text], input[type=email], input[type=number], input[type=date], input[type=datetime-local], select, textarea {
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=datetime-local], select, textarea {
   width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .95rem; font-family: inherit; background: #fff; color: var(--text);
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid #bfd0ff; border-color: var(--primary); }
@@ -212,28 +214,91 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #bfd0ff; border-c
 .date-chip .m { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; }
 .event { display: flex; gap: 14px; align-items: flex-start; }
 
-/* ---------- 5. Responsive ---------- */
+/* ---------- 5. Responsive ----------
+   laptop: > 1100px | small laptop / tablet landscape: <= 1100px
+   tablet portrait: <= 900px (menu collapses) | phone: <= 640px (tables become cards) */
+.nav-burger { display: none; }
+
 @media (max-width: 1100px) {
   .book-grid, .grid.cols-4 { grid-template-columns: repeat(3, 1fr); }
   .grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
   .two-col { grid-template-columns: 1fr; }
 }
+
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; padding: 14px; }
-  .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; }
-  .nav-title { display: none; }
-  .nav-link { margin: 0; }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .sidebar { position: static; height: auto; padding: 12px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .brand { padding: 0; flex: 1; }
+  .nav-burger {
+    display: inline-block; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, .3); border-radius: 8px; padding: 8px 16px; cursor: pointer;
+  }
+  .sidebar nav { display: none; flex-basis: 100%; padding-top: 6px; }
+  .sidebar.open nav { display: block; }
+  .nav-link { padding: 12px; }
   .topbar { position: static; padding: 12px 16px; }
+  .topbar > form { max-width: none; }
   .topbar-date { display: none; }
+  .topbar { flex-wrap: wrap; }
+  .auth-box { margin-left: auto; }
   main { padding: 18px 14px; }
   .detail { grid-template-columns: 1fr; }
-  .cover.big { min-height: 170px; }
+  .cover.big { height: 170px; min-height: 170px; }
 }
+
 @media (max-width: 640px) {
-  .book-grid, .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
-  .facts { grid-template-columns: 1fr; }
+  body { font-size: 14.5px; }
+  .topbar > form { flex: 1 1 100%; }
+  .auth-box { width: 100%; justify-content: space-between; }
+  h1 { font-size: 1.45rem; }
+  .card { padding: 16px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=datetime-local], select, textarea { font-size: 16px; }
+
+  .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+  .grid.stats { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat .num { font-size: 1.5rem; }
+
+  .book-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .cover { height: 110px; padding: 10px; }
+  .cover-letter { font-size: 2.3rem; }
+  .book-body { padding: 10px 12px 12px; }
+  .book-meta { flex-wrap: wrap; gap: 6px; }
+  .facts dd { overflow-wrap: anywhere; }
+
+  .page-header .actions { width: 100%; }
+  .page-header .actions .btn { flex: 1; text-align: center; }
+  .filters input[type=text] { min-width: 100%; }
+  .filters select { flex: 1; min-width: 130px; }
+  .form-actions .btn { flex: 1; text-align: center; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+  .tab { white-space: nowrap; }
+
+  /* tables turn into stacked cards: no sideways scrolling on a phone */
+  table.responsive thead { display: none; }
+  table.responsive, table.responsive tbody, table.responsive tr { display: block; width: 100%; }
+  table.responsive tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  table.responsive tr:last-child { border-bottom: 0; }
+  table.responsive td {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    border: 0; padding: 5px 0; text-align: right;
+  }
+  table.responsive td::before {
+    content: attr(data-label); color: var(--muted); font-size: .74rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .05em; text-align: left; flex-shrink: 0;
+  }
+  table.responsive td:not([data-label])::before { display: none; }
+  table.responsive td:not([data-label]) { justify-content: flex-end; }
+  table.responsive td form { width: 100%; }
+  table.responsive td form .btn { width: 100%; }
 }
-@media (max-width: 420px) {
-  .book-grid, .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+
+/* touch screens: bigger tap targets */
+@media (pointer: coarse) {
+  .btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.sm { min-height: 38px; }
+}
+
+@media (max-width: 360px) {
+  .book-grid { gap: 8px; }
+  main { padding: 14px 10px; }
 }
