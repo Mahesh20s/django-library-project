@@ -1,0 +1,38 @@
+{% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/checkout.css' %}">{% endblock %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>Payment</h1><p>{{ detail }}</p></div></div>
+  <div class="card form-card">
+    <h2>Rs.{{ amount }}</h2>
+    {% if paid %}<span class="badge green">Paid</span>
+    {% elif order_id %}<button class="btn" id="pay" type="button">Pay with Razorpay</button>
+    {% else %}<p>Online payment is not available right now.</p>{% endif %}
+    <form id="verify" method="post" action="{{ verify_url }}">
+      {% csrf_token %}
+      <input type="hidden" name="razorpay_payment_id">
+      <input type="hidden" name="razorpay_signature">
+    </form>
+  </div>
+  {% if order_id and not paid %}
+  {{ key_id|json_script:"key-id" }}
+  {{ order_id|json_script:"order-id" }}
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    document.getElementById("pay").onclick = function () {
+      new Razorpay({
+        key: JSON.parse(document.getElementById("key-id").textContent),
+        order_id: JSON.parse(document.getElementById("order-id").textContent),
+        name: "My Library",
+        handler: function (result) {
+          var form = document.getElementById("verify");
+          form.razorpay_payment_id.value = result.razorpay_payment_id;
+          form.razorpay_signature.value = result.razorpay_signature;
+          form.submit();
+        }
+      }).open();
+    };
+  </script>
+  {% endif %}
+{% endblock %}

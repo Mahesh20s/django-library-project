@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/author-detail.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{{ author.name }}{% endblock %}
 {% block content %}

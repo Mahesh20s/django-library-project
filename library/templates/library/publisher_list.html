@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/publisher-list.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "publisher_list" "Publishers" %}{% endblock %}
 {% block content %}

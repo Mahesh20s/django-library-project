@@ -1,8 +1,16 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
-from . import views
+from . import extra_views, views
 
 urlpatterns = [
+    path("my/", extra_views.my_account, name="my_account"),
+    path("reports/", extra_views.reports, name="reports"),
+    path("books/<int:pk>/buy/", extra_views.buy_book, name="buy_book"),
+    path("orders/<uuid:token>/", extra_views.order_page, name="order"),
+    path("orders/<uuid:token>/verify/", extra_views.verify_order, name="verify_order"),
+    path("contact/", extra_views.contact, name="contact"),
+    path("fines/<int:pk>/checkout/", extra_views.checkout, name="checkout"),
+    path("fines/<int:pk>/verify/", extra_views.verify_payment, name="verify_payment"),
     path("", views.home, name="home"),
 
     # staff login / logout (Django's built-in views, our own template)

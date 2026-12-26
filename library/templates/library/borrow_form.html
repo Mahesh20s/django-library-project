@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/borrow-form.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "borrow_form" "Issue a book" %}{% endblock %}
 {% block content %}

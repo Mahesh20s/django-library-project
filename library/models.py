@@ -1,3 +1,6 @@
+import uuid
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -78,6 +81,8 @@ class Member(models.Model):
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=15, blank=True)
     joined_date = models.DateField(auto_now_add=True)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                verbose_name="login account")
 
     class Meta:
         ordering = ["name"]
@@ -132,6 +137,8 @@ class Fine(models.Model):
     borrow = models.OneToOneField(Borrow, on_delete=models.CASCADE, related_name="fine")
     amount = models.DecimalField(max_digits=7, decimal_places=2)
     paid = models.BooleanField(default=False)
+    razorpay_order_id = models.CharField(max_length=60, blank=True, editable=False)
+    razorpay_payment_id = models.CharField(max_length=60, blank=True, editable=False)
 
     def __str__(self):
         return f"Fine Rs.{self.amount} for {self.borrow}"
@@ -296,3 +303,55 @@ class SiteText(models.Model):
 
     def __str__(self):
         return f"{self.page}: {self.original}"
+
+
+class ContactMessage(models.Model):
+    name = models.CharField("full name", max_length=100)
+    email = models.EmailField()
+    mobile = models.CharField("mobile number", max_length=15)
+    message = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.email})"
+
+
+class ContactPage(PageText):
+    heading = models.CharField(max_length=100, default="Contact My Library")
+    description = models.TextField(blank=True, default="Have questions or need support? Send us a message.")
+    address = models.TextField(default="Plot No 34, 5th Floor, Silicon Valley, Image Garden Lane, Madhapur, Hyderabad 500081")
+    map_search = models.CharField("place shown on the map", max_length=200, default="Madhapur, Hyderabad 500081")
+
+
+class BuyPage(PageText):
+    heading = models.CharField(max_length=100, default="Buy this book")
+    description = models.TextField(blank=True, default="Enter your delivery address.")
+    delivery_charge = models.DecimalField("delivery charge (Rs.)", max_digits=7, decimal_places=2,
+                                          default=50, validators=[MinValueValidator(0)])
+
+
+class BookOrder(models.Model):
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    book = models.ForeignKey(Book, on_delete=models.PROTECT, related_name="orders")
+    quantity = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(10)])
+    name = models.CharField("full name", max_length=100)
+    email = models.EmailField()
+    phone = models.CharField(max_length=10, validators=[RegexValidator(r"^[6-9]\d{9}$", "Enter a 10-digit mobile number.")])
+    address = models.CharField(max_length=250)
+    city = models.CharField(max_length=60)
+    state = models.CharField(max_length=60)
+    pincode = models.CharField(max_length=6, validators=[RegexValidator(r"^\d{6}$", "Enter a 6-digit pincode.")])
+    book_price = models.DecimalField(max_digits=8, decimal_places=2, editable=False)
+    delivery_charge = models.DecimalField(max_digits=7, decimal_places=2, editable=False)
+    paid = models.BooleanField(default=False, editable=False)
+    razorpay_order_id = models.CharField(max_length=60, blank=True, editable=False)
+    razorpay_payment_id = models.CharField(max_length=60, blank=True, editable=False)
+    shiprocket_order_id = models.CharField(max_length=60, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def amount(self):
+        return self.book_price * self.quantity + self.delivery_charge
+
+    def __str__(self):
+        return f"Order {self.pk}: {self.book} x {self.quantity}"

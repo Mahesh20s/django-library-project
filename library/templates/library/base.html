@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% t "base" "Dashboard" %}{% endblock %} {% t "base" "| My Library" %}</title>
   <link rel="stylesheet" href="{% static 'library/style.css' %}">
+  {% block page_css %}{% endblock %}
 </head>
 <body>
 <div class="app">
@@ -35,7 +36,11 @@
       <a class="nav-link {% if '/members/' in request.path %}active{% endif %}" href="{% url 'member_list' %}">{% t "base" "Members" %}</a>
       <a class="nav-link {% if '/events/' in request.path %}active{% endif %}" href="{% url 'event_list' %}">{% t "base" "Events" %}</a>
       <a class="nav-link {% if '/requests/' in request.path %}active{% endif %}" href="{% url 'request_list' %}">{% t "base" "Book requests" %}</a>
+      <a class="nav-link {% if '/contact/' in request.path %}active{% endif %}" href="{% url 'contact' %}">Contact</a>
       <a class="nav-link {% if '/announcements/' in request.path %}active{% endif %}" href="{% url 'announcement_list' %}">{% t "base" "Announcements" %}</a>
+
+      {% if user.is_staff %}<a class="nav-link" href="{% url 'reports' %}">Reports</a>
+      {% elif user.is_authenticated %}<a class="nav-link" href="{% url 'my_account' %}">My account</a>{% endif %}
 
       <div class="nav-title">{% t "base" "Developer" %}</div>
       <a class="nav-link" href="/api/">{% t "base" "REST API" %}</a>

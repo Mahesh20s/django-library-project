@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/login.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "login" "Staff login" %}{% endblock %}
 {% block content %}

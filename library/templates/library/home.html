@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/home.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "home" "Dashboard" %}{% endblock %}
 {% block content %}
@@ -41,6 +43,7 @@
       </div>
       {% endif %}
 
+      {% if user.is_staff %}
       <div class="card flush">
         <div class="card-pad" style="padding-bottom:6px"><h2>{% t "home" "Overdue books" %} <a href="{% url 'borrow_list' %}?status=overdue">{% t "home" "View all" %}</a></h2></div>
         {% if overdue_borrows %}
@@ -62,6 +65,7 @@
           <div class="empty">{% t "home" "Nothing overdue. Great!" %}</div>
         {% endif %}
       </div>
+      {% endif %}
 
       <div class="card">
         <h2>{% t "home" "Most borrowed books" %}</h2>

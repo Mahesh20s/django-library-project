@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/bookrequest-form.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% if object %}{% t "bookrequest_form" "Edit request" %}{% else %}{% t "bookrequest_form" "Request a book" %}{% endif %}{% endblock %}
 {% block content %}

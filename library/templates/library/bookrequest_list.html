@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/bookrequest-list.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "bookrequest_list" "Book requests" %}{% endblock %}
 {% block content %}

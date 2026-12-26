@@ -45,8 +45,7 @@ class PublicPagesTests(BaseTestCase):
     def test_visitors_can_browse_every_read_only_page(self):
         pages = [("home", []), ("book_list", []), ("book_detail", [self.book.pk]),
                  ("author_list", []), ("author_detail", [self.author.pk]),
-                 ("category_list", []), ("member_list", []), ("member_detail", [self.member.pk]),
-                 ("borrow_list", []), ("reservation_list", []), ("fine_list", []),
+                 ("category_list", []),
                  ("event_list", []), ("request_list", []), ("login", [])]
         for name, args in pages:
             response = self.client.get(reverse(name, args=args))
@@ -75,6 +74,7 @@ class PublicPagesTests(BaseTestCase):
 
     def test_tables_are_marked_for_the_mobile_card_layout(self):
         Borrow.objects.create(book=self.book, member=self.member)
+        self.client.force_login(get_user_model().objects.create_user("s", password="pw", is_staff=True))
         page = self.client.get(reverse("borrow_list"))
         self.assertContains(page, 'class="responsive"')
         self.assertContains(page, 'data-label="Status"')
@@ -280,8 +280,8 @@ class ApiTests(BaseTestCase):
         self.assertEqual(response.json()["results"][0]["title"], "Test Book")
 
     def test_every_endpoint_can_be_read(self):
-        for name in ("categories", "authors", "publishers", "books", "members", "borrows",
-                     "reviews", "fines", "reservations", "announcements", "events", "book-requests"):
+        for name in ("categories", "authors", "publishers", "books",
+                     "reviews", "announcements", "events", "book-requests"):
             self.assertEqual(self.client.get(f"/api/{name}/").status_code, 200, name)
 
     def test_visitors_cannot_write(self):
@@ -414,7 +414,7 @@ class EditablePageTextTests(TestCase):
     def test_every_page_has_its_own_text(self):
         from library.context_processors import PAGES
         self.client.force_login(get_user_model().objects.create_superuser("root", password="pw"))
-        for name, model in PAGES.items():
+        for name, model in [p for p in PAGES.items() if p[0] != "buy_book"]:
             model.objects.update(heading=f"Edited {name}")
             self.assertContains(self.client.get(reverse(name)), f"Edited {name}")
 
@@ -427,3 +427,69 @@ class SiteTextTests(TestCase):
         response = self.client.get("/")
         self.assertContains(response, "Our Books")
         self.assertContains(response, 'placeholder="Find a book"')
+
+
+class ContactAndPaymentTests(TestCase):
+    def test_contact_form_saves_message(self):
+        from library.models import ContactMessage
+        self.client.post("/contact/", {"name": "Asha", "email": "a@example.com",
+                                       "mobile": "9000000000", "message": "Hello"})
+        self.assertEqual(ContactMessage.objects.count(), 1)
+        self.assertContains(self.client.get("/contact/"), "output=embed")
+
+    def test_fine_is_paid_only_with_genuine_signature(self):
+        import hashlib, hmac
+        from django.core.management import call_command
+        from django.test import override_settings
+        from library.models import Borrow, Fine
+        call_command("seed_data", verbosity=0)
+        fine, _ = Fine.objects.get_or_create(borrow=Borrow.objects.first(), defaults={"amount": 10})
+        Fine.objects.filter(pk=fine.pk).update(paid=False, razorpay_order_id="order_1")
+        url = f"/fines/{fine.pk}/verify/"
+        good = hmac.new(b"secret", b"order_1|pay_1", hashlib.sha256).hexdigest()
+        with override_settings(RAZORPAY_KEY_SECRET="secret"):
+            self.client.post(url, {"razorpay_payment_id": "pay_1", "razorpay_signature": "wrong"})
+            fine.refresh_from_db()
+            self.assertFalse(fine.paid)
+            self.client.post(url, {"razorpay_payment_id": "pay_1", "razorpay_signature": good})
+            fine.refresh_from_db()
+            self.assertTrue(fine.paid)
+
+
+class BuyBookTests(TestCase):
+    def test_order_total_and_stock(self):
+        import hashlib, hmac
+        from django.core.management import call_command
+        from django.test import override_settings
+        from library.models import Book, BookOrder
+        call_command("seed_data", verbosity=0)
+        book = Book.objects.filter(copies_available__gt=1).first()
+        data = {"quantity": 2, "name": "Asha Patil", "email": "a@example.com", "phone": "9000000000",
+                "address": "1 Main Road", "city": "Pune", "state": "Maharashtra", "pincode": "411001"}
+        self.client.post(f"/books/{book.pk}/buy/", data)
+        order = BookOrder.objects.get()
+        self.assertEqual(order.amount, book.price * 2 + 50)
+        BookOrder.objects.update(razorpay_order_id="order_9")
+        sig = hmac.new(b"secret", b"order_9|pay_9", hashlib.sha256).hexdigest()
+        with override_settings(RAZORPAY_KEY_SECRET="secret"):
+            for _ in range(2):
+                self.client.post(f"/orders/{order.token}/verify/",
+                                 {"razorpay_payment_id": "pay_9", "razorpay_signature": sig})
+        stock = book.copies_available
+        book.refresh_from_db()
+        self.assertEqual(book.copies_available, stock - 2)
+
+
+class MemberAccountTests(TestCase):
+    def test_personal_pages_are_private(self):
+        from library.models import Member
+        user = get_user_model().objects.create_user("asha", password="pw")
+        Member.objects.create(name="Asha Patil", email="asha@example.com", user=user)
+        for url in ["/members/", "/borrows/", "/fines/", "/api/members/"]:
+            self.assertNotEqual(self.client.get(url).status_code, 200, url)
+        self.client.force_login(user)
+        self.assertContains(self.client.get("/my/"), "Asha Patil")
+        self.assertEqual(self.client.get("/members/").status_code, 403)
+        self.assertEqual(self.client.get("/reports/").status_code, 403)
+        self.client.logout()
+        self.assertNotContains(self.client.get("/"), "?status=overdue")

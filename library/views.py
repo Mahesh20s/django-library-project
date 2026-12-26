@@ -213,7 +213,7 @@ class CategoryListView(ListView):
 
 
 # ---------------------------------------------------------------- Members
-class MemberListView(ListView):
+class MemberListView(StaffRequiredMixin, ListView):
     model = Member
     template_name = "library/member_list.html"
     context_object_name = "members"
@@ -234,7 +234,7 @@ class MemberListView(ListView):
         return context
 
 
-class MemberDetailView(DetailView):
+class MemberDetailView(StaffRequiredMixin, DetailView):
     model = Member
     template_name = "library/member_detail.html"
     context_object_name = "member"
@@ -279,7 +279,7 @@ class MemberDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
 
 
 # ---------------------------------------------------------------- Borrowing
-class BorrowListView(ListView):
+class BorrowListView(StaffRequiredMixin, ListView):
     model = Borrow
     template_name = "library/borrow_list.html"
     context_object_name = "borrows"
@@ -345,7 +345,7 @@ def return_book(request, pk):
 
 
 # ---------------------------------------------------------------- Reservations
-class ReservationListView(ListView):
+class ReservationListView(StaffRequiredMixin, ListView):
     model = Reservation
     template_name = "library/reservation_list.html"
     context_object_name = "reservations"
@@ -390,7 +390,7 @@ def cancel_reservation(request, pk):
 
 
 # ---------------------------------------------------------------- Fines
-class FineListView(ListView):
+class FineListView(StaffRequiredMixin, ListView):
     model = Fine
     template_name = "library/fine_list.html"
     context_object_name = "fines"

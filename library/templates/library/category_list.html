@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/category-list.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "category_list" "Categories" %}{% endblock %}
 {% block content %}

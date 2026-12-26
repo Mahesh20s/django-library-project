@@ -1,0 +1,15 @@
+{% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/reports.css' %}">{% endblock %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>Reports</h1><p>Sales and most borrowed books.</p></div></div>
+  <div class="grid stats cols-2">
+    <div class="card stat green"><span class="num">Rs.{{ sales }}</span><span class="label">Paid orders, with delivery</span></div>
+    <div class="card stat"><span class="num">{{ copies_sold }}</span><span class="label">Copies sold</span></div>
+  </div>
+  <div class="card"><h2>Most borrowed</h2><ul class="list">
+    {% for b in popular %}<li><span>{{ b.title }}</span><span class="badge">{{ b.times }}</span></li>
+    {% empty %}<li>No borrows yet.</li>{% endfor %}
+  </ul></div>
+{% endblock %}

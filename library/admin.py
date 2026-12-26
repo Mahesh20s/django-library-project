@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .context_processors import PAGES
-from .models import SiteText
+from .models import BookOrder, ContactMessage, SiteText
+from .shiprocket import send_order
 from .models import (Category, Author, Publisher, Book, Member, Borrow, Review, Fine,
                      Reservation, Announcement, LibraryEvent, BookRequest)
 
@@ -74,3 +75,28 @@ class SiteTextAdmin(admin.ModelAdmin):
         return False
 
 
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ("name", "email", "mobile", "created_at")
+
+
+@admin.register(BookOrder)
+class BookOrderAdmin(admin.ModelAdmin):
+    list_display = ("pk", "book", "quantity", "name", "paid", "shiprocket_order_id", "created_at")
+    list_filter = ("paid",)
+    actions = ["ship"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="Send to Shiprocket (creates a real shipment order)", permissions=["change"])
+    def ship(self, request, queryset):
+        for order in queryset.filter(paid=True, shiprocket_order_id=""):
+            try:
+                order.shiprocket_order_id = send_order(order)
+                order.save(update_fields=["shiprocket_order_id"])
+                self.message_user(request, f"Order {order.pk} sent.")
+            except (OSError, KeyError, ValueError) as error:
+                self.message_user(request, f"Order {order.pk} failed: {error!r}", level="error")

@@ -1,0 +1,19 @@
+{% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/my-account.css' %}">{% endblock %}
+{% block title %}My account{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>My account</h1><p>{{ member.name|default:"This login is not linked to a member yet. Please ask the library staff." }}</p></div></div>
+  {% if member %}
+    <div class="card"><h2>My books</h2><ul class="list">
+      {% for b in member.borrows.all %}
+        <li><span>{{ b.book.title }}<br><span class="muted small">Due {{ b.due_date|date:"d M Y" }}{% if b.returned_date %}, returned{% endif %}</span></span>
+          {% if b.fine and not b.fine.paid %}<a class="btn sm" href="{% url 'checkout' b.fine.pk %}">Pay fine Rs.{{ b.fine.amount }}</a>{% endif %}</li>
+      {% empty %}<li>No books borrowed yet.</li>{% endfor %}
+    </ul></div>
+    <div class="card"><h2>My orders</h2><ul class="list">
+      {% for o in orders %}<li><a href="{% url 'order' o.token %}">{{ o.book.title }} x {{ o.quantity }}</a></li>
+      {% empty %}<li>No orders yet.</li>{% endfor %}
+    </ul></div>
+  {% endif %}
+{% endblock %}

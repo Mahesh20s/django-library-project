@@ -1,0 +1,23 @@
+{% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/contact.css' %}">{% endblock %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
+  <div class="grid contact-grid">
+    <div class="card">
+      <h2>Visit our office</h2>
+      <p>{{ page_text.address }}</p>
+      <iframe title="Office map" loading="lazy" style="width:100%;height:340px;border:0"
+              src="https://www.google.com/maps?q={{ page_text.map_search|urlencode }}&output=embed"></iframe>
+    </div>
+    <div class="card">
+      <h2>Contact form</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% include "library/_form_fields.html" %}
+        <div class="form-actions"><button class="btn" type="submit">Submit</button></div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

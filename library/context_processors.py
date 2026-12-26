@@ -2,6 +2,8 @@
 from . import models
 
 PAGES = {
+    "buy_book": models.BuyPage,
+    "contact": models.ContactPage,
     "home": models.DashboardPage,
     "book_list": models.BookPage,
     "author_list": models.AuthorPage,

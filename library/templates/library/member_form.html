@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/member-form.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% if object %}{% t "member_form" "Edit member" %}{% else %}{% t "member_form" "Add member" %}{% endif %}{% endblock %}
 {% block content %}

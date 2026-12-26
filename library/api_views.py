@@ -2,6 +2,7 @@
 from decimal import Decimal
 
 from django.utils import timezone
+from rest_framework.permissions import IsAdminUser
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -46,6 +47,7 @@ class BookViewSet(viewsets.ModelViewSet):
 
 
 class MemberViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]   # personal data
     queryset = Member.objects.all()
     serializer_class = MemberSerializer
     filter_backends = [filters.SearchFilter]
@@ -53,6 +55,7 @@ class MemberViewSet(viewsets.ModelViewSet):
 
 
 class BorrowViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]   # personal data
     queryset = Borrow.objects.select_related("book", "member")
     serializer_class = BorrowSerializer
 
@@ -79,11 +82,13 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
 
 class FineViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]   # personal data
     queryset = Fine.objects.order_by("-id")
     serializer_class = FineSerializer
 
 
 class ReservationViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminUser]   # personal data
     queryset = Reservation.objects.select_related("book", "member")
     serializer_class = ReservationSerializer
 

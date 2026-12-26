@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/fine-list.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "fine_list" "Fines" %}{% endblock %}
 {% block content %}
@@ -21,6 +23,7 @@
               <td data-label="{% t "fine_list" "Amount" %}"><strong>{% t "fine_list" "Rs." %}{{ f.amount|floatformat:"-2" }}</strong></td>
               <td data-label="{% t "fine_list" "Status" %}">{% if f.paid %}<span class="badge green">{% t "fine_list" "Paid" %}</span>{% else %}<span class="badge red">{% t "fine_list" "Unpaid" %}</span>{% endif %}</td>
               <td class="right">
+                {% if not f.paid %}<a class="btn sm" href="{% url 'checkout' f.pk %}">Pay online</a>{% endif %}
                 {% if not f.paid and user.is_staff %}
                   <form method="post" action="{% url 'pay_fine' f.pk %}">
                     {% csrf_token %}

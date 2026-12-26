@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/book-confirm-delete.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "book_confirm_delete" "Delete book" %}{% endblock %}
 {% block content %}

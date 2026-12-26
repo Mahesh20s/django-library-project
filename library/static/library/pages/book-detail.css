@@ -1,0 +1,10 @@
+/* Styles used only by book_detail.html. Shared styles are in ../style.css */
+.cover.big { height: 100%; min-height: 260px; border-radius: var(--radius); }
+.cover.big .cover-letter { font-size: 6rem; }
+.detail { display: grid; grid-template-columns: 240px 1fr; gap: 26px; align-items: start; }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 24px; margin: 16px 0; }
+.facts dt { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+.facts dd { margin: 0; font-weight: 600; }
+@media (max-width: 900px) { .detail { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .cover.big { height: 170px; min-height: 170px; } }
+@media (max-width: 640px) { .facts dd { overflow-wrap: anywhere; } }

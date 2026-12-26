@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/event-list.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% t "event_list" "Events" %}{% endblock %}
 {% block content %}

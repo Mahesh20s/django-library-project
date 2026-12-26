@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/simple-form.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% if object %}{% t "simple_form" "Edit" %}{% else %}{% t "simple_form" "Add" %}{% endif %} {{ what }}{% endblock %}
 {% block content %}

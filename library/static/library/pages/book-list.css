@@ -1,0 +1,2 @@
+/* Styles used only by book_list.html. Shared styles are in ../style.css */
+.check { display: flex; align-items: center; gap: 6px; font-size: .9rem; }

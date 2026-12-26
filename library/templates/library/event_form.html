@@ -1,4 +1,6 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/event-form.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{% if object %}{% t "event_form" "Edit event" %}{% else %}{% t "event_form" "Create event" %}{% endif %}{% endblock %}
 {% block content %}

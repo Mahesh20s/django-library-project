@@ -1,7 +1,10 @@
 {% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/book-detail.css' %}">{% endblock %}
 {% load sitetext %}
 {% block title %}{{ book.title }}{% endblock %}
 {% block content %}
+  {% if book.copies_available %}<p><a class="btn success" href="{% url 'buy_book' book.pk %}">Buy this book (Rs.{{ book.price }})</a></p>{% endif %}
   <p class="muted small"><a href="{% url 'book_list' %}">{% t "book_detail" "Books" %}</a> &rsaquo; {{ book.category.name }} &rsaquo; {{ book.title }}</p>
 
   <div class="card detail">
@@ -96,7 +99,7 @@
         {% else %}
           <p class="muted small">{% t "book_detail" "Staff can reserve a copy for a member here." %}</p>
         {% endif %}
-        {% if waiting %}
+        {% if waiting and user.is_staff %}
           <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
           <strong class="small">{% t "book_detail" "Waiting list (" %}{{ waiting|length }})</strong>
           <ul class="list">

@@ -1,0 +1,3 @@
+/* Styles used only by contact.html. Shared styles are in ../style.css */
+.contact-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+@media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr; } }

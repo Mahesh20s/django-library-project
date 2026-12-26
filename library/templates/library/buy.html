@@ -1,0 +1,16 @@
+{% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/buy.css' %}">{% endblock %}
+{% block title %}Buy {{ book.title }}{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
+  <div class="card form-card">
+    <h2>{{ book.title }}</h2>
+    <p>Price Rs.{{ book.price }} each, plus Rs.{{ page_text.delivery_charge }} delivery.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% include "library/_form_fields.html" %}
+      <div class="form-actions"><button class="btn" type="submit">Continue to payment</button></div>
+    </form>
+  </div>
+{% endblock %}
