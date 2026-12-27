@@ -1,16 +1,15 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/book-confirm-delete.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "book_confirm_delete" "Delete book" %}{% endblock %}
+{% block title %}{{ words.book_confirm_delete.delete_book }}{% endblock %}
 {% block content %}
   <div class="card form-card">
-    <h1>Delete "{{ object.title }}"?</h1>
-    <p class="muted">{% t "book_confirm_delete" "This permanently removes the book together with its reviews, borrow records and reservations. This cannot be undone." %}</p>
+    <h1>{{ words.book_confirm_delete.delete_text }} "{{ object.title }}"?</h1>
+    <p class="muted">{{ words.book_confirm_delete.this_permanently_removes_the_book }}</p>
     <form method="post" class="form-actions">
       {% csrf_token %}
-      <button class="btn danger" type="submit">{% t "book_confirm_delete" "Yes, delete it" %}</button>
-      <a class="btn outline" href="{{ object.get_absolute_url }}">{% t "book_confirm_delete" "Cancel" %}</a>
+      <button class="btn danger" type="submit">{{ words.book_confirm_delete.yes_delete_it }}</button>
+      <a class="btn outline" href="{{ object.get_absolute_url }}">{{ words.book_confirm_delete.cancel }}</a>
     </form>
   </div>
 {% endblock %}

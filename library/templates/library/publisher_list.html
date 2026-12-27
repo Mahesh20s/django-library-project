@@ -1,27 +1,26 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/publisher-list.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "publisher_list" "Publishers" %}{% endblock %}
+{% block title %}{{ words.publisher_list.heading }}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'publisher_create' %}">{% t "publisher_list" "Add publisher" %}</a></div>{% endif %}
+    <div><h1>{{ words.publisher_list.heading }}</h1><p>{{ words.publisher_list.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'publisher_create' %}">{{ words.publisher_list.add_publisher }}</a></div>{% endif %}
   </div>
   <div class="card">
     <ul class="list">
       {% for item in publishers %}
         <li>
-          <span><strong>{{ item.name }}</strong><br><span class="muted small">{{ item.city|default:"City not set" }} &middot; {{ item.book_total }} {% t "publisher_list" "book" %}{{ item.book_total|pluralize }}</span></span>
+          <span><strong>{{ item.name }}</strong><br><span class="muted small">{{ item.city|default:words.publisher_list.city_not_set }} &middot; {{ item.book_total }} {{ words.publisher_list.book }}{{ item.book_total|pluralize }}</span></span>
           {% if user.is_staff %}
             <span class="actions">
-              <a class="btn outline sm" href="{% url 'publisher_update' item.pk %}">{% t "publisher_list" "Edit" %}</a>
-              <a class="btn danger sm" href="{% url 'publisher_delete' item.pk %}">{% t "publisher_list" "Delete" %}</a>
+              <a class="btn outline sm" href="{% url 'publisher_update' item.pk %}">{{ words.publisher_list.edit }}</a>
+              <a class="btn danger sm" href="{% url 'publisher_delete' item.pk %}">{{ words.publisher_list.delete_text }}</a>
             </span>
           {% endif %}
         </li>
       {% empty %}
-        <li>{% t "publisher_list" "No publishers yet." %}</li>
+        <li>{{ words.publisher_list.no_publishers_yet }}</li>
       {% endfor %}
     </ul>
   </div>

@@ -2,40 +2,40 @@
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/reservation-list.css' %}">{% endblock %}
 {% load sitetext %}
-{% block title %}{% t "reservation_list" "Reservations" %}{% endblock %}
+{% block title %}{{ words.reservation_list.heading }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
+  <div class="page-header"><div><h1>{{ words.reservation_list.heading }}</h1><p>{{ words.reservation_list.description }}</p></div></div>
 
   <div class="tabs">
-    <a class="tab {% if not status %}active{% endif %}" href="{% url 'reservation_list' %}">{% t "reservation_list" "All" %}</a>
-    <a class="tab {% if status == 'active' %}active{% endif %}" href="?status=active">{% t "reservation_list" "Active" %}</a>
-    <a class="tab {% if status == 'fulfilled' %}active{% endif %}" href="?status=fulfilled">{% t "reservation_list" "Fulfilled" %}</a>
-    <a class="tab {% if status == 'cancelled' %}active{% endif %}" href="?status=cancelled">{% t "reservation_list" "Cancelled" %}</a>
+    <a class="tab {% if not status %}active{% endif %}" href="{% url 'reservation_list' %}">{{ words.reservation_list.all }}</a>
+    <a class="tab {% if status == 'active' %}active{% endif %}" href="?status=active">{{ words.reservation_list.active }}</a>
+    <a class="tab {% if status == 'fulfilled' %}active{% endif %}" href="?status=fulfilled">{{ words.reservation_list.fulfilled }}</a>
+    <a class="tab {% if status == 'cancelled' %}active{% endif %}" href="?status=cancelled">{{ words.reservation_list.cancelled }}</a>
   </div>
 
   <div class="card flush">
     <div class="table-wrap">
       <table class="responsive">
-        <thead><tr><th>{% t "reservation_list" "Book" %}</th><th>{% t "reservation_list" "Member" %}</th><th>{% t "reservation_list" "Reserved on" %}</th><th>{% t "reservation_list" "Stock now" %}</th><th>{% t "reservation_list" "Status" %}</th><th></th></tr></thead>
+        <thead><tr><th>{{ words.reservation_list.book }}</th><th>{{ words.reservation_list.member }}</th><th>{{ words.reservation_list.reserved_on }}</th><th>{{ words.reservation_list.stock_now }}</th><th>{{ words.reservation_list.status }}</th><th></th></tr></thead>
         <tbody>
           {% for r in reservations %}
             <tr>
-              <td data-label="{% t "reservation_list" "Book" %}"><a href="{% url 'book_detail' r.book.pk %}"><strong>{{ r.book.title }}</strong></a></td>
-              <td data-label="{% t "reservation_list" "Member" %}"><a href="{% url 'member_detail' r.member.pk %}">{{ r.member.name }}</a></td>
-              <td data-label="{% t "reservation_list" "Reserved on" %}">{{ r.created_at|date:"d M Y" }}</td>
-              <td data-label="{% t "reservation_list" "Stock now" %}">{% if r.book.copies_available > 0 %}<span class="badge green">{{ r.book.copies_available }} {% t "reservation_list" "available" %}</span>{% else %}<span class="badge red">{% t "reservation_list" "None" %}</span>{% endif %}</td>
-              <td data-label="{% t "reservation_list" "Status" %}"><span class="badge {% if r.status == 'active' %}amber{% elif r.status == 'fulfilled' %}green{% endif %}">{{ r.get_status_display }}</span></td>
+              <td data-label="{{ words.reservation_list.book }}"><a href="{% url 'book_detail' r.book.pk %}"><strong>{{ r.book.title }}</strong></a></td>
+              <td data-label="{{ words.reservation_list.member }}"><a href="{% url 'member_detail' r.member.pk %}">{{ r.member.name }}</a></td>
+              <td data-label="{{ words.reservation_list.reserved_on }}">{{ r.created_at|date:"d M Y" }}</td>
+              <td data-label="{{ words.reservation_list.stock_now }}">{% if r.book.copies_available > 0 %}<span class="badge green">{{ r.book.copies_available }} {{ words.reservation_list.available }}</span>{% else %}<span class="badge red">{{ words.reservation_list.none }}</span>{% endif %}</td>
+              <td data-label="{{ words.reservation_list.status }}"><span class="badge {% if r.status == 'active' %}amber{% elif r.status == 'fulfilled' %}green{% endif %}">{{ r|status:words.reservation_list }}</span></td>
               <td class="right">
                 {% if r.status == "active" and user.is_staff %}
                   <form method="post" action="{% url 'cancel_reservation' r.pk %}">
                     {% csrf_token %}
-                    <button class="btn outline sm" type="submit">{% t "reservation_list" "Cancel" %}</button>
+                    <button class="btn outline sm" type="submit">{{ words.reservation_list.cancel }}</button>
                   </form>
                 {% endif %}
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6"><div class="empty">{% t "reservation_list" "No reservations yet." %}</div></td></tr>
+            <tr><td colspan="6"><div class="empty">{{ words.reservation_list.no_reservations_yet }}</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

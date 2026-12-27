@@ -1,0 +1,21 @@
+{% extends "library/base.html" %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/scan.css' %}">{% endblock %}
+{% block title %}{{ words.scan.heading }}{% endblock %}
+{% block content %}
+  <div class="page-header"><div><h1>{{ words.scan.heading }}</h1><p>{{ words.scan.description }}</p></div></div>
+  <form method="post" class="card form-card scan-form">
+    {% csrf_token %}
+    <label for="isbn">{{ words.scan.isbn_label }}</label>
+    <input id="isbn" name="isbn" autofocus required>
+    <label for="member">{{ words.scan.member_label }}</label>
+    <select id="member" name="member" required>
+      <option value="">{{ words.scan.choose_member }}</option>
+      {% for m in members %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}
+    </select>
+    <div class="form-actions">
+      <button class="btn" name="action" value="issue">{{ words.scan.issue_button }}</button>
+      <button class="btn outline" name="action" value="return">{{ words.scan.return_button }}</button>
+    </div>
+  </form>
+{% endblock %}

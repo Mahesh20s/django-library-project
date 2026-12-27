@@ -1,17 +1,17 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/member-form.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% if object %}{% t "member_form" "Edit member" %}{% else %}{% t "member_form" "Add member" %}{% endif %}{% endblock %}
+{% block title %}{% if object %}{{ words.member_form.edit_member }}{% else %}{{ words.member_form.add_member }}{% endif %}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{% if object %}{% t "member_form" "Edit member" %}{% else %}{% t "member_form" "Add a member" %}{% endif %}</h1><p>{% if object %}{% t "member_form" "Update the details of" %} {{ object.name }}.{% else %}{% t "member_form" "Register a new library member." %}{% endif %}</p></div></div>
+  <div class="page-header"><div><h1>{% if object %}{{ words.member_form.edit_member }}{% else %}{{ words.member_form.add_a_member }}{% endif %}</h1><p>{% if object %}{{ words.member_form.update_the_details_of }} {{ object.name }}.{% else %}{{ words.member_form.register_a_new_library_member }}{% endif %}</p></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
-      {% include "library/_form_fields.html" %}
+      {% include "library/_form_fields.html" with page=words.member_form %}
       <div class="form-actions">
-        <button class="btn" type="submit">{% t "member_form" "Save member" %}</button>
-        <a class="btn outline" href="{% url 'member_list' %}">{% t "member_form" "Cancel" %}</a>
+        <button class="btn" type="submit">{{ words.member_form.save_member }}</button>
+        <a class="btn outline" href="{% url 'member_list' %}">{{ words.member_form.cancel }}</a>
       </div>
     </form>
   </div>

@@ -1,19 +1,19 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/login.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "login" "Staff login" %}{% endblock %}
+{% block title %}{{ words.login.heading }}{% endblock %}
 {% block content %}
   <div class="card form-card" style="margin:30px auto">
-    <h1>{{ page_text.heading }}</h1>
-    <p class="muted">{{ page_text.description }}</p>
+    <h1>{{ words.login.heading }}</h1>
+    <p class="muted">{{ words.login.description }}</p>
     <form method="post">
       {% csrf_token %}
-      {% include "library/_form_fields.html" %}
+      {% include "library/_form_fields.html" with page=words.login %}
       <input type="hidden" name="next" value="{{ next }}">
       <div class="form-actions">
-        <button class="btn" type="submit">{% t "login" "Log in" %}</button>
-        <a class="btn outline" href="{% url 'home' %}">{% t "login" "Cancel" %}</a>
+        <button class="btn" type="submit">{{ words.login.log_in }}</button>
+        <a class="btn outline" href="{% url 'home' %}">{{ words.login.cancel }}</a>
       </div>
     </form>
   </div>

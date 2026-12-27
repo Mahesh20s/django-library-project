@@ -1,6 +1,6 @@
 from django.contrib import admin
-from .context_processors import PAGES
-from .models import BookOrder, ContactMessage, SiteText
+from .context_processors import TEXT_MODELS
+from .models import BookOrder, ContactMessage
 from .shiprocket import send_order
 from .models import (Category, Author, Publisher, Book, Member, Borrow, Review, Fine,
                      Reservation, Announcement, LibraryEvent, BookRequest)
@@ -59,22 +59,6 @@ class PageTextAdmin(admin.ModelAdmin):
         return False
 
 
-for page_model in PAGES.values():
-    admin.site.register(page_model, PageTextAdmin)
-
-
-@admin.register(SiteText)
-class SiteTextAdmin(admin.ModelAdmin):
-    list_display = ("original", "page", "text")
-    list_editable = ("text",)
-    list_filter = ("page",)
-    search_fields = ("original", "text")
-    readonly_fields = ("page", "original")
-
-    def has_add_permission(self, request):
-        return False
-
-
 
 
 @admin.register(ContactMessage)
@@ -84,7 +68,8 @@ class ContactMessageAdmin(admin.ModelAdmin):
 
 @admin.register(BookOrder)
 class BookOrderAdmin(admin.ModelAdmin):
-    list_display = ("pk", "book", "quantity", "name", "paid", "shiprocket_order_id", "created_at")
+    list_display = ("pk", "book", "quantity", "name", "paid", "status", "shiprocket_order_id", "created_at")
+    list_editable = ("status",)
     list_filter = ("paid",)
     actions = ["ship"]
 
@@ -100,3 +85,7 @@ class BookOrderAdmin(admin.ModelAdmin):
                 self.message_user(request, f"Order {order.pk} sent.")
             except (OSError, KeyError, ValueError) as error:
                 self.message_user(request, f"Order {order.pk} failed: {error!r}", level="error")
+
+
+for text_model in TEXT_MODELS.values():
+    admin.site.register(text_model, PageTextAdmin)

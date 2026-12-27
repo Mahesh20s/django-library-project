@@ -1,30 +1,49 @@
-"""Gives every template the editable text for the current page, as page_text."""
+"""words.<template name> is that template's text model, filled in from the admin panel."""
 from . import models
 
-PAGES = {
-    "buy_book": models.BuyPage,
-    "contact": models.ContactPage,
-    "home": models.DashboardPage,
-    "book_list": models.BookPage,
-    "author_list": models.AuthorPage,
-    "category_list": models.CategoryPage,
-    "publisher_list": models.PublisherPage,
-    "announcement_list": models.AnnouncementPage,
-    "member_list": models.MemberPage,
-    "borrow_list": models.BorrowPage,
-    "borrow_create": models.IssueBookPage,
-    "reservation_list": models.ReservationPage,
-    "fine_list": models.FinePage,
-    "event_list": models.EventPage,
-    "request_list": models.BookRequestPage,
-    "login": models.LoginPage,
+TEXT_MODELS = {
+    "scan": models.ScanText,
+    "announcement_list": models.AnnouncementListText,
+    "author_detail": models.AuthorDetailText,
+    "author_list": models.AuthorListText,
+    "base": models.BaseText,
+    "book_card": models.BookCardText,
+    "book_confirm_delete": models.BookConfirmDeleteText,
+    "book_detail": models.BookDetailText,
+    "book_form": models.BookFormText,
+    "book_list": models.BookListText,
+    "bookrequest_form": models.BookrequestFormText,
+    "bookrequest_list": models.BookrequestListText,
+    "borrow_form": models.BorrowFormText,
+    "borrow_list": models.BorrowListText,
+    "buy": models.BuyText,
+    "category_list": models.CategoryListText,
+    "checkout": models.CheckoutText,
+    "confirm_delete": models.ConfirmDeleteText,
+    "contact": models.ContactText,
+    "event_form": models.EventFormText,
+    "event_list": models.EventListText,
+    "fine_list": models.FineListText,
+    "home": models.HomeText,
+    "login": models.LoginText,
+    "member_detail": models.MemberDetailText,
+    "member_form": models.MemberFormText,
+    "member_list": models.MemberListText,
+    "my_account": models.MyAccountText,
+    "pagination": models.PaginationText,
+    "publisher_list": models.PublisherListText,
+    "reports": models.ReportsText,
+    "reservation_list": models.ReservationListText,
+    "simple_form": models.SimpleFormText,
 }
 
 
+class Words(dict):
+    def __missing__(self, template):                 # load each row only when a template asks
+        model = TEXT_MODELS[template]
+        self[template] = model.objects.first() or model()
+        return self[template]
+
+
 def page_text(request):
-    match = request.resolver_match
-    model = PAGES.get(match.url_name) if match else None
-    if model is None:
-        return {}
-    # use the saved row; if there is none, the model's default wording
-    return {"page_text": model.objects.first() or model()}
+    return {"words": Words()}

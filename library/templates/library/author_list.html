@@ -1,15 +1,14 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/author-list.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "author_list" "Authors" %}{% endblock %}
+{% block title %}{{ words.author_list.heading }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
+  <div class="page-header"><div><h1>{{ words.author_list.heading }}</h1><p>{{ words.author_list.description }}</p></div></div>
 
   <form method="get" class="filters">
-    <input type="text" name="q" value="{{ q }}" placeholder="{% t "author_list" "Search authors by name" %}">
-    <button class="btn" type="submit">{% t "author_list" "Search" %}</button>
-    <a class="btn outline" href="{% url 'author_list' %}">{% t "author_list" "Reset" %}</a>
+    <input type="text" name="q" value="{{ q }}" placeholder="{{ words.author_list.search_authors_by_name }}">
+    <button class="btn" type="submit">{{ words.author_list.search }}</button>
+    <a class="btn outline" href="{% url 'author_list' %}">{{ words.author_list.reset }}</a>
   </form>
 
   <div class="grid cols-3">
@@ -18,20 +17,20 @@
         <div class="person">
           <span class="avatar">{{ author.name|slice:":1" }}</span>
           <div><h3 style="margin:0">{{ author.name }}</h3>
-            <span class="muted small">{{ author.book_total }} {% t "author_list" "book" %}{{ author.book_total|pluralize }}</span></div>
+            <span class="muted small">{{ author.book_total }} {{ words.author_list.book }}{{ author.book_total|pluralize }}</span></div>
         </div>
-        <p class="muted small" style="margin:12px 0 0">{{ author.bio|truncatechars:90|default:"No bio yet." }}</p>
+        <p class="muted small" style="margin:12px 0 0">{{ author.bio|truncatechars:90|default:words.author_list.no_bio_yet }}</p>
       </a>
     {% empty %}
-      <div class="card empty" style="grid-column:1/-1"><h3>{% t "author_list" "No authors found" %}</h3></div>
+      <div class="card empty" style="grid-column:1/-1"><h3>{{ words.author_list.no_authors_found }}</h3></div>
     {% endfor %}
   </div>
 
   {% if is_paginated %}
     <div class="pagination">
-      {% if page_obj.has_previous %}<a class="btn outline sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">&larr; Previous</a>{% endif %}
-      <span>{% t "author_list" "Page" %} {{ page_obj.number }} {% t "author_list" "of" %} {{ paginator.num_pages }}</span>
-      {% if page_obj.has_next %}<a class="btn outline sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">Next &rarr;</a>{% endif %}
+      {% if page_obj.has_previous %}<a class="btn outline sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">{{ words.author_list.previous }}</a>{% endif %}
+      <span>{{ words.author_list.page }} {{ page_obj.number }} {{ words.author_list.of }} {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn outline sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">{{ words.author_list.next }}</a>{% endif %}
     </div>
   {% endif %}
 {% endblock %}

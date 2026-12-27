@@ -1,24 +1,23 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/author-detail.css' %}">{% endblock %}
-{% load sitetext %}
 {% block title %}{{ author.name }}{% endblock %}
 {% block content %}
-  <p class="muted small"><a href="{% url 'author_list' %}">{% t "author_detail" "Authors" %}</a> &rsaquo; {{ author.name }}</p>
+  <p class="muted small"><a href="{% url 'author_list' %}">{{ words.author_detail.authors }}</a> &rsaquo; {{ author.name }}</p>
   <div class="card">
     <div class="person">
       <span class="avatar lg">{{ author.name|slice:":1" }}</span>
       <div><h1 style="margin:0">{{ author.name }}</h1>
-        <p class="muted" style="margin:4px 0 0">{{ author.bio|default:"No bio has been added yet." }}</p></div>
+        <p class="muted" style="margin:4px 0 0">{{ author.bio|default:words.author_detail.no_bio_has_been_added }}</p></div>
     </div>
   </div>
 
-  <h2 style="margin-top:26px">{% t "author_detail" "Books by" %} {{ author.name }}</h2>
+  <h2 style="margin-top:26px">{{ words.author_detail.books_by }} {{ author.name }}</h2>
   <div class="book-grid">
     {% for book in author.books.all %}
       {% include "library/_book_card.html" with book=book %}
     {% empty %}
-      <div class="card empty" style="grid-column:1/-1">{% t "author_detail" "No books by this author yet." %}</div>
+      <div class="card empty" style="grid-column:1/-1">{{ words.author_detail.no_books_by_this_author }}</div>
     {% endfor %}
   </div>
 {% endblock %}

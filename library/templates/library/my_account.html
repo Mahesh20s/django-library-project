@@ -1,19 +1,19 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/my-account.css' %}">{% endblock %}
-{% block title %}My account{% endblock %}
+{% block title %}{{ words.my_account.my_account }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>My account</h1><p>{{ member.name|default:"This login is not linked to a member yet. Please ask the library staff." }}</p></div></div>
+  <div class="page-header"><div><h1>{{ words.my_account.my_account }}</h1><p>{{ member.name|default:words.my_account.this_login_is_not_linked }}</p></div></div>
   {% if member %}
-    <div class="card"><h2>My books</h2><ul class="list">
+    <div class="card"><h2>{{ words.my_account.my_books }}</h2><ul class="list">
       {% for b in member.borrows.all %}
-        <li><span>{{ b.book.title }}<br><span class="muted small">Due {{ b.due_date|date:"d M Y" }}{% if b.returned_date %}, returned{% endif %}</span></span>
-          {% if b.fine and not b.fine.paid %}<a class="btn sm" href="{% url 'checkout' b.fine.pk %}">Pay fine Rs.{{ b.fine.amount }}</a>{% endif %}</li>
-      {% empty %}<li>No books borrowed yet.</li>{% endfor %}
+        <li><span>{{ b.book.title }}<br><span class="muted small">{{ words.my_account.due }} {{ b.due_date|date:"d M Y" }}{% if b.returned_date %}{{ words.my_account.returned }}{% endif %}</span></span>
+          {% if b.fine and not b.fine.paid %}<a class="btn sm" href="{% url 'checkout' b.fine.pk %}">{{ words.my_account.pay_fine_rs }}{{ b.fine.amount }}</a>{% endif %}</li>
+      {% empty %}<li>{{ words.my_account.no_books_borrowed_yet }}</li>{% endfor %}
     </ul></div>
-    <div class="card"><h2>My orders</h2><ul class="list">
+    <div class="card"><h2>{{ words.my_account.my_orders }}</h2><ul class="list">
       {% for o in orders %}<li><a href="{% url 'order' o.token %}">{{ o.book.title }} x {{ o.quantity }}</a></li>
-      {% empty %}<li>No orders yet.</li>{% endfor %}
+      {% empty %}<li>{{ words.my_account.no_orders_yet }}</li>{% endfor %}
     </ul></div>
   {% endif %}
 {% endblock %}

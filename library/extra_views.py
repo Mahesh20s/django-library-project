@@ -16,7 +16,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .models import Book, BookOrder, BuyPage, ContactMessage, Fine, Member
+from .forms import BorrowForm
+from .views import return_book
+from .models import Borrow, Reservation, default_due_date
+from .models import Book, BookOrder, BuyText, ContactMessage, Fine, Member
 
 
 class ContactForm(forms.ModelForm):
@@ -100,7 +103,7 @@ class OrderForm(forms.ModelForm):
 
 def buy_book(request, pk):
     book = get_object_or_404(Book, pk=pk)
-    charges = BuyPage.objects.first() or BuyPage()
+    charges = BuyText.objects.first() or BuyText()
     order = BookOrder(book=book, book_price=book.price, delivery_charge=charges.delivery_charge)
     form = OrderForm(request.POST or None, instance=order)
     if form.is_valid():
@@ -156,3 +159,32 @@ def reports(request):
         "popular": Book.objects.annotate(times=Count("borrows")).filter(times__gt=0).order_by("-times")[:5],
         "copies_sold": sold.aggregate(n=Sum("quantity"))["n"] or 0,
         "sales": sum(order.amount for order in sold)})
+
+
+@login_required
+def scan(request):
+    """A USB barcode scanner types the ISBN into the box, like a keyboard."""
+    if not request.user.is_staff:
+        raise PermissionDenied
+    if request.method == "POST":
+        isbn = request.POST.get("isbn", "").strip().replace("-", "")
+        member = Member.objects.filter(pk=request.POST.get("member") or None).first()
+        book = next((b for b in Book.objects.all() if b.isbn.replace("-", "") == isbn), None)
+        if not (book and member):
+            messages.error(request, "Book or member not found.")
+        elif request.POST.get("action") == "return":
+            borrow = Borrow.objects.filter(book=book, member=member, returned_date=None).first()
+            if borrow:
+                return return_book(request, borrow.pk)      # same rules and fines as usual
+            messages.error(request, "This member does not have this book.")
+        else:
+            form = BorrowForm({"book": book.pk, "member": member.pk, "due_date": default_due_date()})
+            if form.is_valid():
+                form.save()
+                Book.objects.filter(pk=book.pk).update(copies_available=F("copies_available") - 1)
+                Reservation.objects.filter(book=book, member=member, status="active").update(status="fulfilled")
+                messages.success(request, "Book issued.")
+            else:
+                messages.error(request, "No copies of this book are available.")
+        return redirect("scan")
+    return render(request, "library/scan.html", {"members": Member.objects.order_by("name")})

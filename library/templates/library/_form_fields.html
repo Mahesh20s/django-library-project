@@ -1,12 +1,12 @@
-{# Renders every field of a form neatly. Use: {% include "library/_form_fields.html" %} #}
+{% load sitetext %}{# Renders every field of a form neatly. Use: {% include "library/_form_fields.html" with page=words._form_fields %} #}
 {% if form.non_field_errors %}
-  <div class="alert error">{{ form.non_field_errors }}</div>
+  <div class="alert error">{% for e in form.non_field_errors %}<div>{{ e|say:words.base }}</div>{% endfor %}</div>
 {% endif %}
 {% for field in form %}
   <div class="field">
-    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-    {{ field }}
-    {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-    {% for err in field.errors %}<div class="error">{{ err }}</div>{% endfor %}
+    <label for="{{ field.id_for_label }}">{{ field|label:page }}</label>
+    {{ field|editable:page }}
+    {% if field.help_text %}<div class="help">{{ field|help_line:page }}</div>{% endif %}
+    {% for err in field.errors %}<div class="error">{{ err|say:words.base }}</div>{% endfor %}
   </div>
 {% endfor %}

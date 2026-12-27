@@ -151,3 +151,12 @@ REST_FRAMEWORK = {
 import os
 RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "")
 RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "")
+
+# Real email is used only when these are set in the terminal; otherwise mail is printed
+if os.environ.get("EMAIL_USER"):
+    MAILERS = {"default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {"host": os.environ.get("EMAIL_HOST", "smtp.gmail.com"), "port": 587, "use_tls": True,
+                    "username": os.environ["EMAIL_USER"], "password": os.environ.get("EMAIL_PASSWORD", "")},
+    }}
+    DEFAULT_FROM_EMAIL = os.environ["EMAIL_USER"]

@@ -1,39 +1,38 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/fine-list.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "fine_list" "Fines" %}{% endblock %}
+{% block title %}{{ words.fine_list.heading }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
+  <div class="page-header"><div><h1>{{ words.fine_list.heading }}</h1><p>{{ words.fine_list.description }}</p></div></div>
 
   <div class="grid stats cols-2" style="margin-bottom:22px">
-    <div class="card stat red"><span class="num">{% t "fine_list" "Rs." %}{{ unpaid_total|floatformat:"-2" }}</span><span class="label">{% t "fine_list" "Unpaid" %}</span></div>
-    <div class="card stat green"><span class="num">{% t "fine_list" "Rs." %}{{ paid_total|floatformat:"-2" }}</span><span class="label">{% t "fine_list" "Collected" %}</span></div>
+    <div class="card stat red"><span class="num">{{ words.fine_list.rs }}{{ unpaid_total|floatformat:"-2" }}</span><span class="label">{{ words.fine_list.unpaid }}</span></div>
+    <div class="card stat green"><span class="num">{{ words.fine_list.rs }}{{ paid_total|floatformat:"-2" }}</span><span class="label">{{ words.fine_list.collected }}</span></div>
   </div>
 
   <div class="card flush">
     <div class="table-wrap">
       <table class="responsive">
-        <thead><tr><th>{% t "fine_list" "Member" %}</th><th>{% t "fine_list" "Book" %}</th><th>{% t "fine_list" "Amount" %}</th><th>{% t "fine_list" "Status" %}</th><th></th></tr></thead>
+        <thead><tr><th>{{ words.fine_list.member }}</th><th>{{ words.fine_list.book }}</th><th>{{ words.fine_list.amount }}</th><th>{{ words.fine_list.status }}</th><th></th></tr></thead>
         <tbody>
           {% for f in fines %}
             <tr>
-              <td data-label="{% t "fine_list" "Member" %}"><a href="{% url 'member_detail' f.borrow.member.pk %}">{{ f.borrow.member.name }}</a></td>
-              <td data-label="{% t "fine_list" "Book" %}">{{ f.borrow.book.title }}</td>
-              <td data-label="{% t "fine_list" "Amount" %}"><strong>{% t "fine_list" "Rs." %}{{ f.amount|floatformat:"-2" }}</strong></td>
-              <td data-label="{% t "fine_list" "Status" %}">{% if f.paid %}<span class="badge green">{% t "fine_list" "Paid" %}</span>{% else %}<span class="badge red">{% t "fine_list" "Unpaid" %}</span>{% endif %}</td>
+              <td data-label="{{ words.fine_list.member }}"><a href="{% url 'member_detail' f.borrow.member.pk %}">{{ f.borrow.member.name }}</a></td>
+              <td data-label="{{ words.fine_list.book }}">{{ f.borrow.book.title }}</td>
+              <td data-label="{{ words.fine_list.amount }}"><strong>{{ words.fine_list.rs }}{{ f.amount|floatformat:"-2" }}</strong></td>
+              <td data-label="{{ words.fine_list.status }}">{% if f.paid %}<span class="badge green">{{ words.fine_list.paid }}</span>{% else %}<span class="badge red">{{ words.fine_list.unpaid }}</span>{% endif %}</td>
               <td class="right">
-                {% if not f.paid %}<a class="btn sm" href="{% url 'checkout' f.pk %}">Pay online</a>{% endif %}
+                {% if not f.paid %}<a class="btn sm" href="{% url 'checkout' f.pk %}">{{ words.fine_list.pay_online }}</a>{% endif %}
                 {% if not f.paid and user.is_staff %}
                   <form method="post" action="{% url 'pay_fine' f.pk %}">
                     {% csrf_token %}
-                    <button class="btn success sm" type="submit">{% t "fine_list" "Mark paid" %}</button>
+                    <button class="btn success sm" type="submit">{{ words.fine_list.mark_paid }}</button>
                   </form>
                 {% endif %}
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="5"><div class="empty">{% t "fine_list" "No fines. Everyone returned on time." %}</div></td></tr>
+            <tr><td colspan="5"><div class="empty">{{ words.fine_list.no_fines_everyone_returned_on }}</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

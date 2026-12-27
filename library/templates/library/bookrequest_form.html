@@ -1,17 +1,17 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/bookrequest-form.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% if object %}{% t "bookrequest_form" "Edit request" %}{% else %}{% t "bookrequest_form" "Request a book" %}{% endif %}{% endblock %}
+{% block title %}{% if object %}{{ words.bookrequest_form.edit_request }}{% else %}{{ words.bookrequest_form.request_a_book }}{% endif %}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{% if object %}{% t "bookrequest_form" "Edit request" %}{% else %}{% t "bookrequest_form" "Request a book" %}{% endif %}</h1><p>{% if object %}{% t "bookrequest_form" "Change the details or the status of this request." %}{% else %}{% t "bookrequest_form" "Can't find a book? Ask the library to add it." %}{% endif %}</p></div></div>
+  <div class="page-header"><div><h1>{% if object %}{{ words.bookrequest_form.edit_request }}{% else %}{{ words.bookrequest_form.request_a_book }}{% endif %}</h1><p>{% if object %}{{ words.bookrequest_form.change_the_details_or_the }}{% else %}{{ words.bookrequest_form.can_t_find_a_book }}{% endif %}</p></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
-      {% include "library/_form_fields.html" %}
+      {% include "library/_form_fields.html" with page=words.bookrequest_form %}
       <div class="form-actions">
-        <button class="btn" type="submit">{% t "bookrequest_form" "Submit request" %}</button>
-        <a class="btn outline" href="{% url 'request_list' %}">{% t "bookrequest_form" "Cancel" %}</a>
+        <button class="btn" type="submit">{{ words.bookrequest_form.submit_request }}</button>
+        <a class="btn outline" href="{% url 'request_list' %}">{{ words.bookrequest_form.cancel }}</a>
       </div>
     </form>
   </div>

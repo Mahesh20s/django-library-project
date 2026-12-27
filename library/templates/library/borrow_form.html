@@ -1,17 +1,17 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/borrow-form.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "borrow_form" "Issue a book" %}{% endblock %}
+{% block title %}{{ words.borrow_form.heading }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div></div>
+  <div class="page-header"><div><h1>{{ words.borrow_form.heading }}</h1><p>{{ words.borrow_form.description }}</p></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
-      {% include "library/_form_fields.html" %}
+      {% include "library/_form_fields.html" with page=words.borrow_form %}
       <div class="form-actions">
-        <button class="btn" type="submit">{% t "borrow_form" "Issue book" %}</button>
-        <a class="btn outline" href="{% url 'borrow_list' %}">{% t "borrow_form" "Cancel" %}</a>
+        <button class="btn" type="submit">{{ words.borrow_form.issue_book }}</button>
+        <a class="btn outline" href="{% url 'borrow_list' %}">{{ words.borrow_form.cancel }}</a>
       </div>
     </form>
   </div>

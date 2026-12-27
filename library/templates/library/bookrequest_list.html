@@ -2,34 +2,34 @@
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/bookrequest-list.css' %}">{% endblock %}
 {% load sitetext %}
-{% block title %}{% t "bookrequest_list" "Book requests" %}{% endblock %}
+{% block title %}{{ words.bookrequest_list.heading }}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>{{ page_text.heading }}</h1><p>{{ page_text.description }}</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'request_create' %}">{% t "bookrequest_list" "New request" %}</a></div>{% endif %}
+    <div><h1>{{ words.bookrequest_list.heading }}</h1><p>{{ words.bookrequest_list.description }}</p></div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'request_create' %}">{{ words.bookrequest_list.new_request }}</a></div>{% endif %}
   </div>
 
   <div class="card flush">
     <div class="table-wrap">
       <table class="responsive">
-        <thead><tr><th>{% t "bookrequest_list" "Book" %}</th><th>{% t "bookrequest_list" "Requested by" %}</th><th>{% t "bookrequest_list" "Reason" %}</th><th>{% t "bookrequest_list" "Date" %}</th><th>{% t "bookrequest_list" "Status" %}</th><th></th></tr></thead>
+        <thead><tr><th>{{ words.bookrequest_list.book }}</th><th>{{ words.bookrequest_list.requested_by }}</th><th>{{ words.bookrequest_list.reason }}</th><th>{{ words.bookrequest_list.date }}</th><th>{{ words.bookrequest_list.status }}</th><th></th></tr></thead>
         <tbody>
           {% for r in requests %}
             <tr>
-              <td data-label="{% t "bookrequest_list" "Book" %}"><strong>{{ r.title }}</strong>{% if r.author_name %}<br><span class="muted small">{{ r.author_name }}</span>{% endif %}</td>
-              <td data-label="{% t "bookrequest_list" "Requested by" %}"><a href="{% url 'member_detail' r.member.pk %}">{{ r.member.name }}</a></td>
-              <td class="muted" data-label="{% t "bookrequest_list" "Reason" %}">{{ r.reason|truncatechars:60|default:"-" }}</td>
-              <td data-label="{% t "bookrequest_list" "Date" %}">{{ r.created_at|date:"d M Y" }}</td>
-              <td data-label="{% t "bookrequest_list" "Status" %}"><span class="badge {% if r.status == 'approved' or r.status == 'purchased' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td>
+              <td data-label="{{ words.bookrequest_list.book }}"><strong>{{ r.title }}</strong>{% if r.author_name %}<br><span class="muted small">{{ r.author_name }}</span>{% endif %}</td>
+              <td data-label="{{ words.bookrequest_list.requested_by }}"><a href="{% url 'member_detail' r.member.pk %}">{{ r.member.name }}</a></td>
+              <td class="muted" data-label="{{ words.bookrequest_list.reason }}">{{ r.reason|truncatechars:60|default:"-" }}</td>
+              <td data-label="{{ words.bookrequest_list.date }}">{{ r.created_at|date:"d M Y" }}</td>
+              <td data-label="{{ words.bookrequest_list.status }}"><span class="badge {% if r.status == 'approved' or r.status == 'purchased' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r|status:words.bookrequest_list }}</span></td>
               <td class="right">
                 {% if user.is_staff %}
-                  <a class="btn outline sm" href="{% url 'request_update' r.pk %}">{% t "bookrequest_list" "Edit" %}</a>
-                  <a class="btn danger sm" href="{% url 'request_delete' r.pk %}">{% t "bookrequest_list" "Delete" %}</a>
+                  <a class="btn outline sm" href="{% url 'request_update' r.pk %}">{{ words.bookrequest_list.edit }}</a>
+                  <a class="btn danger sm" href="{% url 'request_delete' r.pk %}">{{ words.bookrequest_list.delete_text }}</a>
                 {% endif %}
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6"><div class="empty">{% t "bookrequest_list" "No requests yet." %}</div></td></tr>
+            <tr><td colspan="6"><div class="empty">{{ words.bookrequest_list.no_requests_yet }}</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

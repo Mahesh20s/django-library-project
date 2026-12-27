@@ -401,34 +401,6 @@ class PublisherAnnouncementPageTests(TestCase):
 
 
 
-class EditablePageTextTests(TestCase):
-    def test_default_text_then_admin_edit_shows_on_page(self):
-        from library.models import DashboardPage
-        self.assertContains(self.client.get("/"), "A quick look at what is happening")
-        self.client.force_login(get_user_model().objects.create_superuser("root", password="pw"))
-        row = DashboardPage.objects.get()
-        self.client.post(reverse("admin:library_dashboardpage_change", args=[row.pk]),
-                         {"heading": "Home", "description": "Welcome, readers."})
-        self.assertContains(self.client.get("/"), "Welcome, readers.")
-
-    def test_every_page_has_its_own_text(self):
-        from library.context_processors import PAGES
-        self.client.force_login(get_user_model().objects.create_superuser("root", password="pw"))
-        for name, model in [p for p in PAGES.items() if p[0] != "buy_book"]:
-            model.objects.update(heading=f"Edited {name}")
-            self.assertContains(self.client.get(reverse(name)), f"Edited {name}")
-
-
-class SiteTextTests(TestCase):
-    def test_admin_wording_replaces_menu_and_search_text(self):
-        from library.models import SiteText
-        SiteText.objects.filter(page="base", original="Books").update(text="Our Books")
-        SiteText.objects.filter(original="Search books or authors...").update(text="Find a book")
-        response = self.client.get("/")
-        self.assertContains(response, "Our Books")
-        self.assertContains(response, 'placeholder="Find a book"')
-
-
 class ContactAndPaymentTests(TestCase):
     def test_contact_form_saves_message(self):
         from library.models import ContactMessage
@@ -493,3 +465,44 @@ class MemberAccountTests(TestCase):
         self.assertEqual(self.client.get("/reports/").status_code, 403)
         self.client.logout()
         self.assertNotContains(self.client.get("/"), "?status=overdue")
+
+
+class TemplateTextTests(TestCase):
+    def test_every_template_reads_its_own_text_model(self):
+        from library.context_processors import TEXT_MODELS
+        from library.models import BaseText, HomeText, BookListText
+        for model in (BaseText, HomeText, BookListText):
+            self.assertIn(model, TEXT_MODELS.values())
+        HomeText.objects.update(heading="Welcome desk")
+        BookListText.objects.update(add_button="New book", empty_title="Nothing here")
+        self.assertContains(self.client.get("/"), "Welcome desk")
+        self.assertContains(self.client.get("/books/"), "Nothing here")
+
+    def test_no_typed_text_tags_left(self):
+        from pathlib import Path
+        for path in Path(__file__).parent.joinpath("templates/library").glob("*.html"):
+            self.assertNotIn("{% t ", path.read_text(encoding="utf-8"), path.name)
+
+
+class ScanTests(TestCase):
+    def test_issue_then_return_by_isbn(self):
+        from library.models import Book, Borrow, Member
+        from django.core.management import call_command
+        call_command("seed_data", verbosity=0)
+        self.client.force_login(get_user_model().objects.create_user("s", password="pw", is_staff=True))
+        book, member = Book.objects.filter(copies_available__gt=0).first(), Member.objects.first()
+        Borrow.objects.filter(book=book, member=member).delete()
+        data = {"isbn": book.isbn, "member": member.pk}
+        for action, change in [("issue", -1), ("return", 0)]:
+            self.client.post("/scan/", {**data, "action": action})
+            self.assertEqual(Book.objects.get(pk=book.pk).copies_available, book.copies_available + change)
+
+
+class NoSiteTextTests(TestCase):
+    def test_labels_and_messages_come_from_template_models(self):
+        from library.models import BaseText, ContactText
+        ContactText.objects.update(label_name="Your name")
+        BaseText.objects.update(msg_thank_you_your_message_has_been_sent="Got it!")
+        self.assertContains(self.client.get("/contact/"), "Your name")
+        data = {"name": "A", "email": "a@example.com", "mobile": "9000000000", "message": "Hi"}
+        self.assertContains(self.client.post("/contact/", data, follow=True), "Got it!")

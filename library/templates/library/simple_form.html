@@ -2,16 +2,16 @@
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/simple-form.css' %}">{% endblock %}
 {% load sitetext %}
-{% block title %}{% if object %}{% t "simple_form" "Edit" %}{% else %}{% t "simple_form" "Add" %}{% endif %} {{ what }}{% endblock %}
+{% block title %}{% if object %}{{ words.simple_form.edit }}{% else %}{{ words.simple_form.add }}{% endif %} {{ what|named:words.simple_form }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>{% if object %}{% t "simple_form" "Edit" %}{% else %}{% t "simple_form" "Add" %}{% endif %} {{ what }}</h1></div></div>
+  <div class="page-header"><div><h1>{% if object %}{{ words.simple_form.edit }}{% else %}{{ words.simple_form.add }}{% endif %} {{ what|named:words.simple_form }}</h1></div></div>
   <div class="card form-card">
     <form method="post">
       {% csrf_token %}
-      {% include "library/_form_fields.html" %}
+      {% include "library/_form_fields.html" with page=words.simple_form %}
       <div class="form-actions">
-        <button class="btn" type="submit">{% t "simple_form" "Save" %} {{ what }}</button>
-        <a class="btn outline" href="{{ back_url }}">{% t "simple_form" "Cancel" %}</a>
+        <button class="btn" type="submit">{{ words.simple_form.save_text }} {{ what|named:words.simple_form }}</button>
+        <a class="btn outline" href="{{ back_url }}">{{ words.simple_form.cancel }}</a>
       </div>
     </form>
   </div>

@@ -1,44 +1,70 @@
 {% extends "library/base.html" %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/book-list.css' %}">{% endblock %}
-{% load sitetext %}
-{% block title %}{% t "book_list" "Books" %}{% endblock %}
+{% block title %}{{ words.book_list.page_title }}{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div><h1>{{ page_text.heading }}</h1><p>{% if page_text.description %}{{ page_text.description }} &middot; {% endif %}{{ total }} {% t "book_list" "book" %}{{ total|pluralize }} {% t "book_list" "found" %}</p></div>
-    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'book_create' %}">{% t "book_list" "Add book" %}</a></div>{% endif %}
+    <div>
+      <h1>{{ words.book_list.heading }}</h1>
+      <p>{{ words.book_list.subheading }} {{ total }} {{ words.book_list.book_word }}{{ total|pluralize }} {{ words.book_list.found_word }}</p>
+    </div>
+    {% if user.is_staff %}<div class="actions"><a class="btn" href="{% url 'book_create' %}">{{ words.book_list.add_button }}</a></div>{% endif %}
   </div>
 
   <form method="get" class="filters">
-    <input type="text" name="q" value="{{ q }}" placeholder="{% t "book_list" "Search by title or author" %}">
+    <input type="text" name="q" value="{{ q }}" placeholder="{{ words.book_list.search_placeholder }}">
     <select name="category">
-      <option value="">{% t "book_list" "All categories" %}</option>
+      <option value="">{{ words.book_list.all_categories }}</option>
       {% for c in categories %}
         <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
       {% endfor %}
     </select>
     <select name="sort">
-      <option value="title" {% if sort == "title" %}selected{% endif %}>{% t "book_list" "Sort: Title A-Z" %}</option>
-      <option value="newest" {% if sort == "newest" %}selected{% endif %}>{% t "book_list" "Sort: Newest added" %}</option>
-      <option value="price_low" {% if sort == "price_low" %}selected{% endif %}>{% t "book_list" "Sort: Price low to high" %}</option>
-      <option value="price_high" {% if sort == "price_high" %}selected{% endif %}>{% t "book_list" "Sort: Price high to low" %}</option>
-      <option value="year" {% if sort == "year" %}selected{% endif %}>{% t "book_list" "Sort: Publication year" %}</option>
+      <option value="title" {% if sort == "title" %}selected{% endif %}>{{ words.book_list.sort_title }}</option>
+      <option value="newest" {% if sort == "newest" %}selected{% endif %}>{{ words.book_list.sort_newest }}</option>
+      <option value="price_low" {% if sort == "price_low" %}selected{% endif %}>{{ words.book_list.sort_price_low }}</option>
+      <option value="price_high" {% if sort == "price_high" %}selected{% endif %}>{{ words.book_list.sort_price_high }}</option>
+      <option value="year" {% if sort == "year" %}selected{% endif %}>{{ words.book_list.sort_year }}</option>
     </select>
-    <label class="check"><input type="checkbox" name="available" value="1" {% if available %}checked{% endif %}> {% t "book_list" "In stock only" %}</label>
-    <button class="btn" type="submit">{% t "book_list" "Apply" %}</button>
-    <a class="btn outline" href="{% url 'book_list' %}">{% t "book_list" "Reset" %}</a>
+    <label class="check"><input type="checkbox" name="available" value="1" {% if available %}checked{% endif %}> {{ words.book_list.in_stock_only }}</label>
+    <button class="btn" type="submit">{{ words.book_list.apply_button }}</button>
+    <a class="btn outline" href="{% url 'book_list' %}">{{ words.book_list.reset_button }}</a>
   </form>
 
   <div class="book-grid">
     {% for book in page_obj %}
-      {% include "library/_book_card.html" with book=book %}
+      <a class="book-card" href="{% url 'book_detail' book.pk %}">
+        <div class="cover" style="--c: {{ book.cover_color }}">
+          <span class="cover-letter">{{ book.title|slice:":1" }}</span>
+          <span class="cover-cat">{{ book.category.name }}</span>
+        </div>
+        <div class="book-body">
+          <h3>{{ book.title }}</h3>
+          <span class="muted small">{{ book.author.name }}</span>
+          {% if book.avg_rating %}<span class="stars small">&#9733; {{ book.avg_rating|floatformat:1 }}</span>{% endif %}
+          <div class="book-meta">
+            <strong>{{ words.book_list.currency }}{{ book.price|floatformat:"-2" }}</strong>
+            {% if book.copies_available > 0 %}
+              <span class="badge green">{{ book.copies_available }} {{ words.book_list.in_stock }}</span>
+            {% else %}
+              <span class="badge red">{{ words.book_list.out_of_stock }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </a>
     {% empty %}
       <div class="card empty" style="grid-column:1/-1">
-        <h3>{% t "book_list" "No books match your search" %}</h3>
-        <p>{% t "book_list" "Try a different word or clear the filters." %}</p>
+        <h3>{{ words.book_list.empty_title }}</h3>
+        <p>{{ words.book_list.empty_message }}</p>
       </div>
     {% endfor %}
   </div>
 
-  {% include "library/_pagination.html" %}
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a class="btn outline sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}&sort={{ sort|urlencode }}{% if available %}&available=1{% endif %}">{{ words.book_list.previous_button }}</a>{% endif %}
+      <span>{{ words.book_list.page_word }} {{ page_obj.number }} {{ words.book_list.of_word }} {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn outline sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}&sort={{ sort|urlencode }}{% if available %}&available=1{% endif %}">{{ words.book_list.next_button }}</a>{% endif %}
+    </div>
+  {% endif %}
 {% endblock %}

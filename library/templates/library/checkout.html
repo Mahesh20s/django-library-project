@@ -1,14 +1,16 @@
 {% extends "library/base.html" %}
+{% load sitetext %}
 {% load static %}
 {% block page_css %}<link rel="stylesheet" href="{% static 'library/pages/checkout.css' %}">{% endblock %}
-{% block title %}Payment{% endblock %}
+{% block title %}{{ words.checkout.payment }}{% endblock %}
 {% block content %}
-  <div class="page-header"><div><h1>Payment</h1><p>{{ detail }}</p></div></div>
+  <div class="page-header"><div><h1>{{ words.checkout.payment }}</h1><p>{{ detail }}</p></div></div>
   <div class="card form-card">
-    <h2>Rs.{{ amount }}</h2>
-    {% if paid %}<span class="badge green">Paid</span>
-    {% elif order_id %}<button class="btn" id="pay" type="button">Pay with Razorpay</button>
-    {% else %}<p>Online payment is not available right now.</p>{% endif %}
+    <h2>{{ words.checkout.rs }}{{ amount }}</h2>
+    {% if order and paid %}<p><strong>{{ order|status:words.checkout }}</strong></p>{% endif %}
+    {% if paid %}<span class="badge green">{{ words.checkout.paid }}</span>
+    {% elif order_id %}<button class="btn" id="pay" type="button">{{ words.checkout.pay_with_razorpay }}</button>
+    {% else %}<p>{{ words.checkout.online_payment_is_not_available }}</p>{% endif %}
     <form id="verify" method="post" action="{{ verify_url }}">
       {% csrf_token %}
       <input type="hidden" name="razorpay_payment_id">
@@ -24,7 +26,7 @@
       new Razorpay({
         key: JSON.parse(document.getElementById("key-id").textContent),
         order_id: JSON.parse(document.getElementById("order-id").textContent),
-        name: "My Library",
+        name: "{{ words.checkout.my_library|escapejs }}",
         handler: function (result) {
           var form = document.getElementById("verify");
           form.razorpay_payment_id.value = result.razorpay_payment_id;
