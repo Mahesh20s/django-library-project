@@ -409,30 +409,29 @@ class ContactAndPaymentTests(TestCase):
         self.assertEqual(ContactMessage.objects.count(), 1)
         self.assertContains(self.client.get("/contact/"), "output=embed")
 
-    def test_fine_is_paid_only_with_genuine_signature(self):
-        import hashlib, hmac
+    def test_fake_fine_payment(self):
         from django.core.management import call_command
-        from django.test import override_settings
         from library.models import Borrow, Fine
         call_command("seed_data", verbosity=0)
         fine, _ = Fine.objects.get_or_create(borrow=Borrow.objects.first(), defaults={"amount": 10})
-        Fine.objects.filter(pk=fine.pk).update(paid=False, razorpay_order_id="order_1")
+        Fine.objects.filter(pk=fine.pk).update(paid=False)
         url = f"/fines/{fine.pk}/verify/"
-        good = hmac.new(b"secret", b"order_1|pay_1", hashlib.sha256).hexdigest()
-        with override_settings(RAZORPAY_KEY_SECRET="secret"):
-            self.client.post(url, {"razorpay_payment_id": "pay_1", "razorpay_signature": "wrong"})
-            fine.refresh_from_db()
-            self.assertFalse(fine.paid)
-            self.client.post(url, {"razorpay_payment_id": "pay_1", "razorpay_signature": good})
-            fine.refresh_from_db()
-            self.assertTrue(fine.paid)
+        self.client.post(url, {"method": "upi"})                 # not logged in
+        fine.refresh_from_db()
+        self.assertFalse(fine.paid)
+        self.client.force_login(get_user_model().objects.create_user("s", password="pw", is_staff=True))
+        self.assertContains(self.client.get(f"/fines/{fine.pk}/checkout/"), "Demo payment")
+        self.client.post(url, {"method": "cash"})
+        fine.refresh_from_db()
+        self.assertFalse(fine.paid)
+        self.client.post(url, {"method": "upi"})
+        fine.refresh_from_db()
+        self.assertTrue(fine.paid)
 
 
 class BuyBookTests(TestCase):
     def test_order_total_and_stock(self):
-        import hashlib, hmac
         from django.core.management import call_command
-        from django.test import override_settings
         from library.models import Book, BookOrder
         call_command("seed_data", verbosity=0)
         book = Book.objects.filter(copies_available__gt=1).first()
@@ -441,15 +440,38 @@ class BuyBookTests(TestCase):
         self.client.post(f"/books/{book.pk}/buy/", data)
         order = BookOrder.objects.get()
         self.assertEqual(order.amount, book.price * 2 + 50)
-        BookOrder.objects.update(razorpay_order_id="order_9")
-        sig = hmac.new(b"secret", b"order_9|pay_9", hashlib.sha256).hexdigest()
-        with override_settings(RAZORPAY_KEY_SECRET="secret"):
-            for _ in range(2):
-                self.client.post(f"/orders/{order.token}/verify/",
-                                 {"razorpay_payment_id": "pay_9", "razorpay_signature": sig})
+        self.assertContains(self.client.get(f"/orders/{order.token}/"), "Net banking")
+        for _ in range(2):
+            self.client.post(f"/orders/{order.token}/verify/", {"method": "card"})
         stock = book.copies_available
         book.refresh_from_db()
         self.assertEqual(book.copies_available, stock - 2)
+
+
+class DeliveryAndStockTests(TestCase):
+    def test_pincode_check(self):
+        self.assertTrue(self.client.get("/delivery-check/?pin=411001").json()["ok"])
+        self.assertFalse(self.client.get("/delivery-check/?pin=12").json()["ok"])
+
+    def test_sold_out_order_is_not_marked_paid(self):
+        from django.core import mail
+        from django.core.management import call_command
+        from library.models import Book, BookOrder
+        call_command("seed_data", verbosity=0)
+        book = Book.objects.filter(copies_available__gt=0).first()
+        order = BookOrder.objects.create(book=book, name="Asha", email="a@example.com", phone="9000000000",
+                                         address="1 Road", city="Pune", state="MH", pincode="411001",
+                                         book_price=book.price, delivery_charge=50)
+        Book.objects.filter(pk=book.pk).update(copies_available=0)
+        self.client.post(f"/orders/{order.token}/verify/", {"method": "upi"})
+        order.refresh_from_db()
+        self.assertFalse(order.paid)
+        self.assertEqual(len(mail.outbox), 0)
+        Book.objects.filter(pk=book.pk).update(copies_available=1)
+        self.client.post(f"/orders/{order.token}/verify/", {"method": "upi"})
+        order.refresh_from_db()
+        self.assertTrue(order.paid)
+        self.assertEqual(len(mail.outbox), 1)
 
 
 class MemberAccountTests(TestCase):

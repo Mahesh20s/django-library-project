@@ -9,32 +9,59 @@
     <h2>{{ words.checkout.rs }}{{ amount }}</h2>
     {% if order and paid %}<p><strong>{{ order|status:words.checkout }}</strong></p>{% endif %}
     {% if paid %}<span class="badge green">{{ words.checkout.paid }}</span>
-    {% elif order_id %}<button class="btn" id="pay" type="button">{{ words.checkout.pay_with_razorpay }}</button>
-    {% else %}<p>{{ words.checkout.online_payment_is_not_available }}</p>{% endif %}
-    <form id="verify" method="post" action="{{ verify_url }}">
+    {% else %}
+    <p class="demo-note">Demo payment. No money is taken, so do not enter real card or bank details.</p>
+    <form id="pay-form" method="post" action="{{ verify_url }}">
       {% csrf_token %}
-      <input type="hidden" name="razorpay_payment_id">
-      <input type="hidden" name="razorpay_signature">
+      <div class="pay-methods">
+        <label><input type="radio" name="method" value="upi" checked> UPI</label>
+        <label><input type="radio" name="method" value="card"> Credit / Debit card</label>
+        <label><input type="radio" name="method" value="netbanking"> Net banking</label>
+      </div>
+
+      {# Inputs below have no "name", so what is typed is never sent to the server. #}
+      <fieldset data-method="upi">
+        <label>UPI ID <input type="text" placeholder="test@upi" pattern="[\w.\-]+@[A-Za-z]+" required></label>
+      </fieldset>
+      <fieldset data-method="card" hidden disabled>
+        <label>Card number <input type="text" inputmode="numeric" placeholder="4111 1111 1111 1111" pattern="[0-9 ]{16,19}" required></label>
+        <label>Name on card <input type="text" placeholder="Test User" required></label>
+        <div class="pay-row">
+          <label>Expiry (MM/YY) <input type="text" placeholder="12/30" pattern="(0[1-9]|1[0-2])/[0-9]{2}" required></label>
+          <label>CVV <input type="password" inputmode="numeric" placeholder="123" pattern="[0-9]{3}" maxlength="3" required></label>
+        </div>
+      </fieldset>
+      <fieldset data-method="netbanking" hidden disabled>
+        <label>Bank
+          <select required>
+            <option value="">Choose your bank</option>
+            <option>State Bank of India</option>
+            <option>HDFC Bank</option>
+            <option>ICICI Bank</option>
+            <option>Axis Bank</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <div class="form-actions"><button class="btn" id="pay" type="submit">Pay {{ words.checkout.rs }}{{ amount }}</button></div>
     </form>
+    {% endif %}
   </div>
-  {% if order_id and not paid %}
-  {{ key_id|json_script:"key-id" }}
-  {{ order_id|json_script:"order-id" }}
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  {% if not paid %}
   <script>
-    document.getElementById("pay").onclick = function () {
-      new Razorpay({
-        key: JSON.parse(document.getElementById("key-id").textContent),
-        order_id: JSON.parse(document.getElementById("order-id").textContent),
-        name: "{{ words.checkout.my_library|escapejs }}",
-        handler: function (result) {
-          var form = document.getElementById("verify");
-          form.razorpay_payment_id.value = result.razorpay_payment_id;
-          form.razorpay_signature.value = result.razorpay_signature;
-          form.submit();
-        }
-      }).open();
-    };
+    const payForm = document.getElementById("pay-form");
+    function showMethod() {
+      payForm.querySelectorAll("fieldset").forEach(function (box) {
+        box.hidden = box.disabled = box.dataset.method !== payForm.elements.method.value;
+      });
+    }
+    payForm.addEventListener("change", showMethod);
+    showMethod();
+    payForm.addEventListener("submit", function () {
+      const button = document.getElementById("pay");
+      button.disabled = true;
+      button.textContent = "Processing...";
+    });
   </script>
   {% endif %}
 {% endblock %}

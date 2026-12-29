@@ -1,1 +1,5 @@
 /* Styles used only by buy.html. Shared styles are in ../style.css */
+
+#delivery-result { font-weight: 600; }
+#delivery-result.yes { color: var(--green); }
+#delivery-result.no { color: var(--red); }

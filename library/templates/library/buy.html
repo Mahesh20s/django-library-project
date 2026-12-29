@@ -11,7 +11,30 @@
     <form method="post">
       {% csrf_token %}
       {% include "library/_form_fields.html" with page=words.buy %}
+      <p id="delivery-result" role="status" data-url="{% url 'delivery_check' %}"></p>
       <div class="form-actions"><button class="btn" type="submit">{{ words.buy.continue_to_payment }}</button></div>
     </form>
   </div>
+  <script>
+    const pin = document.getElementById("id_pincode");
+    const result = document.getElementById("delivery-result");
+    async function checkPin() {
+      const value = pin.value.trim();
+      result.textContent = "";
+      result.className = "";
+      if (value.length !== 6) return;
+      result.textContent = "Checking delivery...";
+      try {
+        const response = await fetch(result.dataset.url + "?pin=" + encodeURIComponent(value));
+        const data = await response.json();
+        if (pin.value.trim() !== value) return;
+        result.textContent = data.message;
+        result.className = data.ok === true ? "yes" : data.ok === false ? "no" : "";
+      } catch (error) {
+        result.textContent = "Could not check delivery right now. You can still continue.";
+      }
+    }
+    pin.addEventListener("input", checkPin);
+    checkPin();
+  </script>
 {% endblock %}

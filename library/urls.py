@@ -9,6 +9,7 @@ urlpatterns = [
     path("books/<int:pk>/buy/", extra_views.buy_book, name="buy_book"),
     path("orders/<uuid:token>/", extra_views.order_page, name="order"),
     path("orders/<uuid:token>/verify/", extra_views.verify_order, name="verify_order"),
+    path("delivery-check/", extra_views.delivery_check, name="delivery_check"),
     path("contact/", extra_views.contact, name="contact"),
     path("fines/<int:pk>/checkout/", extra_views.checkout, name="checkout"),
     path("fines/<int:pk>/verify/", extra_views.verify_payment, name="verify_payment"),

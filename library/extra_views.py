@@ -1,22 +1,21 @@
-"""Contact page and Razorpay payment for fines."""
-import base64
-import hashlib
-import hmac
-import json
-from urllib.request import Request, urlopen
+"""Contact page and a FAKE (demo) payment gateway. No real money is taken."""
+import uuid
 
 from django import forms
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.mail import send_mail
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Sum
 from django.db.models import F
+from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import BorrowForm
+from .shiprocket import check_pincode
 from .views import return_book
 from .models import Borrow, Reservation, default_due_date
 from .models import Book, BookOrder, BuyText, ContactMessage, Fine, Member
@@ -41,58 +40,48 @@ def home_for_fines(request):
     return "fine_list" if request.user.is_staff else "my_account"
 
 
-def create_order(amount, receipt):
-    """Ask Razorpay for an order. The amount is in paise and comes from our database."""
-    keys = f"{settings.RAZORPAY_KEY_ID}:{settings.RAZORPAY_KEY_SECRET}".encode()
-    body = {"amount": int(amount * 100), "currency": "INR", "receipt": receipt}
-    req = Request("https://api.razorpay.com/v1/orders", data=json.dumps(body).encode(), headers={
-        "Authorization": "Basic " + base64.b64encode(keys).decode(), "Content-Type": "application/json"})
-    with urlopen(req, timeout=15) as response:
-        return json.load(response)["id"]
+PAYMENT_METHODS = ("upi", "card", "netbanking")
+
+
+def fake_payment_id(request):
+    """A made-up payment id, or "" if no valid method was chosen."""
+    method = request.POST.get("method")
+    return f"fake_{method}_{uuid.uuid4().hex[:12]}" if method in PAYMENT_METHODS else ""
+
+
+def get_own_fine(request, pk):
+    fine = get_object_or_404(Fine, pk=pk, paid=False)
+    if not (request.user.is_staff or fine.borrow.member.user_id == request.user.pk):
+        raise PermissionDenied
+    return fine
 
 
 @login_required
 def checkout(request, pk):
-    fine = get_object_or_404(Fine, pk=pk, paid=False)
-    if not (request.user.is_staff or fine.borrow.member.user_id == request.user.pk):
-        raise PermissionDenied
-    if not (settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET):
-        messages.error(request, "Online payment is not set up yet.")
-        return redirect(home_for_fines(request))
-    if not fine.razorpay_order_id:
-        try:
-            fine.razorpay_order_id = create_order(fine.amount, f"fine-{fine.pk}")
-        except OSError:
-            messages.error(request, "Could not reach the payment service. Please try again.")
-            return redirect(home_for_fines(request))
-        fine.save(update_fields=["razorpay_order_id"])
+    fine = get_own_fine(request, pk)
     return render(request, "library/checkout.html", {
-        "key_id": settings.RAZORPAY_KEY_ID, "order_id": fine.razorpay_order_id, "amount": fine.amount,
-        "detail": f"Fine for {fine.borrow.book.title}", "verify_url": reverse("verify_payment", args=[fine.pk])})
-
-
-def genuine(request, order_id):
-    """True only if Razorpay signed this payment for this order."""
-    secret = settings.RAZORPAY_KEY_SECRET
-    text = f"{order_id}|{request.POST.get('razorpay_payment_id', '')}"
-    expected = hmac.new(secret.encode(), text.encode(), hashlib.sha256).hexdigest()
-    signature = request.POST.get("razorpay_signature", "")
-    return bool(secret and order_id) and hmac.compare_digest(expected.encode(), signature.encode())
+        "amount": fine.amount, "detail": f"Fine for {fine.borrow.book.title}",
+        "verify_url": reverse("verify_payment", args=[fine.pk])})
 
 
 @require_POST
+@login_required
 def verify_payment(request, pk):
-    """Mark the fine paid only if Razorpay's signature is genuine."""
-    fine = get_object_or_404(Fine, pk=pk, paid=False)
-    payment_id = request.POST.get("razorpay_payment_id", "")
-    if genuine(request, fine.razorpay_order_id):
-        fine.paid = True
-        fine.razorpay_payment_id = payment_id
-        fine.save(update_fields=["paid", "razorpay_payment_id"])
-        messages.success(request, "Payment received. Thank you.")
-    else:
+    """Demo only: mark the fine paid once a payment method is chosen."""
+    fine = get_own_fine(request, pk)
+    payment_id = fake_payment_id(request)
+    if not payment_id:
         messages.error(request, "Payment could not be verified.")
+        return redirect("checkout", pk=fine.pk)
+    fine.paid = True
+    fine.razorpay_payment_id = payment_id      # old field name, reused for the fake id
+    fine.save(update_fields=["paid", "razorpay_payment_id"])
+    messages.success(request, "Payment received. Thank you.")
     return redirect(home_for_fines(request))
+
+
+def delivery_check(request):
+    return JsonResponse(check_pincode(request.GET.get("pin", "")))
 
 
 class OrderForm(forms.ModelForm):
@@ -110,36 +99,46 @@ def buy_book(request, pk):
         if form.cleaned_data["quantity"] > book.copies_available:
             form.add_error("quantity", f"Only {book.copies_available} in stock.")
         else:
-            return redirect("order", token=form.save().token)
+            delivery = check_pincode(form.cleaned_data["pincode"], form.cleaned_data["quantity"])
+            if delivery["ok"] is False:
+                form.add_error("pincode", delivery["message"])
+            else:
+                return redirect("order", token=form.save().token)
     return render(request, "library/buy.html", {"form": form, "book": book})
 
 
 def order_page(request, token):
     order = get_object_or_404(BookOrder, token=token)
-    ready = bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET)
-    if not order.paid and ready and not order.razorpay_order_id:
-        try:
-            order.razorpay_order_id = create_order(order.amount, f"book-{order.pk}")
-            order.save(update_fields=["razorpay_order_id"])
-        except OSError:
-            messages.error(request, "Could not reach the payment service. Refresh to try again.")
     return render(request, "library/checkout.html", {
         "order": order, "paid": order.paid, "amount": order.amount,
         "detail": f"{order.book.title} x {order.quantity}, including Rs.{order.delivery_charge} delivery",
-        "key_id": settings.RAZORPAY_KEY_ID, "order_id": order.razorpay_order_id if ready else "",
         "verify_url": reverse("verify_order", args=[order.token])})
 
 
 @require_POST
 def verify_order(request, token):
     order = get_object_or_404(BookOrder, token=token)
-    if not genuine(request, order.razorpay_order_id):
+    payment_id = fake_payment_id(request)
+    if not payment_id:
         messages.error(request, "Payment could not be verified.")
-    # update() on unpaid rows only, so stock is reduced once even if sent twice
-    elif BookOrder.objects.filter(pk=order.pk, paid=False).update(
-            paid=True, razorpay_payment_id=request.POST["razorpay_payment_id"]):
-        Book.objects.filter(pk=order.book_id, copies_available__gte=order.quantity).update(copies_available=F("copies_available") - order.quantity)
-        messages.success(request, "Payment received. Your order is placed.")
+    elif not order.paid:
+        with transaction.atomic():
+            # both updates are conditional, so stock can't go below zero or be reduced twice
+            in_stock = Book.objects.filter(pk=order.book_id, copies_available__gte=order.quantity).update(
+                copies_available=F("copies_available") - order.quantity)
+            placed = in_stock and BookOrder.objects.filter(pk=order.pk, paid=False).update(
+                paid=True, razorpay_payment_id=payment_id)
+            if not placed:
+                transaction.set_rollback(True)
+        if placed:
+            send_mail(f"Order {order.pk} confirmed",
+                      f"Hello {order.name}, we received your order for {order.book.title} x {order.quantity}. "
+                      f"Total: Rs.{order.amount}. Track it here: "
+                      f"{request.build_absolute_uri(reverse('order', args=[order.token]))}",
+                      None, [order.email], fail_silently=True)
+            messages.success(request, "Payment received. Your order is placed.")
+        elif not in_stock:
+            messages.error(request, "Sorry, this book just went out of stock. Your order was not placed.")
     return redirect("order", token=order.token)
 
 

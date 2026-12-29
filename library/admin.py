@@ -78,7 +78,9 @@ class BookOrderAdmin(admin.ModelAdmin):
 
     @admin.action(description="Send to Shiprocket (creates a real shipment order)", permissions=["change"])
     def ship(self, request, queryset):
-        for order in queryset.filter(paid=True, shiprocket_order_id=""):
+        if queryset.filter(razorpay_payment_id__startswith="fake_").exists():
+            self.message_user(request, "Demo-payment orders are skipped, so no real shipment is created.", level="warning")
+        for order in queryset.filter(paid=True, shiprocket_order_id="").exclude(razorpay_payment_id__startswith="fake_"):
             try:
                 order.shiprocket_order_id = send_order(order)
                 order.save(update_fields=["shiprocket_order_id"])
