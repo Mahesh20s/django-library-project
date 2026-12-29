@@ -1074,3 +1074,34 @@ class ScanText(models.Model):
 
     def __str__(self):
         return "Scan page text"
+
+
+class FooterText(models.Model):
+    """Every word in the footer. Leave a box empty to hide it (year: empty means the current year)."""
+    title = models.CharField(max_length=200, blank=True, default='My Library')
+    description = models.TextField(blank=True, default='Management System. Browse, borrow, reserve and buy books in one place.')
+    contact_heading = models.CharField(max_length=200, blank=True, default='Get in touch')
+    address = models.TextField(blank=True, default='Plot No 34, 5th Floor, Silicon Valley, Image Garden Lane, Madhapur, Hyderabad 500081')
+    phone = models.CharField(max_length=200, blank=True, default='')
+    email = models.CharField(max_length=200, blank=True, default='')
+    contact_link = models.CharField(max_length=200, blank=True, default='Send us a message')
+    quick_heading = models.CharField(max_length=200, blank=True, default='Quick links')
+    dashboard = models.CharField(max_length=200, blank=True, default='Dashboard')
+    books = models.CharField(max_length=200, blank=True, default='Books')
+    events = models.CharField(max_length=200, blank=True, default='Events')
+    announcements = models.CharField(max_length=200, blank=True, default='Announcements')
+    contact = models.CharField(max_length=200, blank=True, default='Contact')
+    explore_heading = models.CharField(max_length=200, blank=True, default='Explore')
+    authors = models.CharField(max_length=200, blank=True, default='Authors')
+    categories = models.CharField(max_length=200, blank=True, default='Categories')
+    publishers = models.CharField(max_length=200, blank=True, default='Publishers')
+    book_requests = models.CharField(max_length=200, blank=True, default='Book requests')
+    copyright_symbol = models.CharField(max_length=200, blank=True, default='©')
+    year = models.CharField(max_length=200, blank=True, default='')
+    bottom_text = models.CharField(max_length=200, blank=True, default='My Library · Built with Django & Django REST Framework')
+
+    class Meta:
+        verbose_name = verbose_name_plural = "Footer text"
+
+    def __str__(self):
+        return "Footer text"

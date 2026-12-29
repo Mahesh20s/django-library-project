@@ -79,33 +79,37 @@
     </main>
 
     <footer class="footer">
+      {% with f=words.footer %}
       <div class="footer-grid">
         <div>
-          <h2>{{ words.base.my_library_2 }}</h2>
-          <p>{{ words.base.management_system }}. Browse, borrow, reserve and buy books in one place.</p>
+          <h2>{{ f.title }}</h2>
+          <p>{{ f.description }}</p>
         </div>
         <div>
-          <h3>Get in touch</h3>
-          <p>{{ words.contact.address }}</p>
-          <a href="{% url 'contact' %}">Send us a message</a>
+          {% if f.contact_heading %}<h3>{{ f.contact_heading }}</h3>{% endif %}
+          <p>{{ f.address|linebreaksbr }}</p>
+          {% if f.phone %}<a href="tel:{{ f.phone }}">{{ f.phone }}</a>{% endif %}
+          {% if f.email %}<a href="mailto:{{ f.email }}">{{ f.email }}</a>{% endif %}
+          {% if f.contact_link %}<a href="{% url 'contact' %}">{{ f.contact_link }}</a>{% endif %}
         </div>
-        <nav aria-label="Quick links">
-          <h3>Quick links</h3>
-          <a href="{% url 'home' %}">{{ words.base.dashboard }}</a>
-          <a href="{% url 'book_list' %}">{{ words.base.books }}</a>
-          <a href="{% url 'event_list' %}">{{ words.base.events }}</a>
-          <a href="{% url 'announcement_list' %}">{{ words.base.announcements }}</a>
-          <a href="{% url 'contact' %}">{{ words.base.contact }}</a>
+        <nav>
+          {% if f.quick_heading %}<h3>{{ f.quick_heading }}</h3>{% endif %}
+          {% if f.dashboard %}<a href="{% url 'home' %}">{{ f.dashboard }}</a>{% endif %}
+          {% if f.books %}<a href="{% url 'book_list' %}">{{ f.books }}</a>{% endif %}
+          {% if f.events %}<a href="{% url 'event_list' %}">{{ f.events }}</a>{% endif %}
+          {% if f.announcements %}<a href="{% url 'announcement_list' %}">{{ f.announcements }}</a>{% endif %}
+          {% if f.contact %}<a href="{% url 'contact' %}">{{ f.contact }}</a>{% endif %}
         </nav>
-        <nav aria-label="Explore">
-          <h3>Explore</h3>
-          <a href="{% url 'author_list' %}">{{ words.base.authors }}</a>
-          <a href="{% url 'category_list' %}">{{ words.base.categories }}</a>
-          <a href="{% url 'publisher_list' %}">{{ words.base.publishers }}</a>
-          <a href="{% url 'request_list' %}">{{ words.base.book_requests }}</a>
+        <nav>
+          {% if f.explore_heading %}<h3>{{ f.explore_heading }}</h3>{% endif %}
+          {% if f.authors %}<a href="{% url 'author_list' %}">{{ f.authors }}</a>{% endif %}
+          {% if f.categories %}<a href="{% url 'category_list' %}">{{ f.categories }}</a>{% endif %}
+          {% if f.publishers %}<a href="{% url 'publisher_list' %}">{{ f.publishers }}</a>{% endif %}
+          {% if f.book_requests %}<a href="{% url 'request_list' %}">{{ f.book_requests }}</a>{% endif %}
         </nav>
       </div>
-      <div class="footer-bottom">&copy; {% now "Y" %} {{ words.base.my_library_built_with_django }}</div>
+      <div class="footer-bottom">{{ f.copyright_symbol }} {% if f.year %}{{ f.year }}{% else %}{% now "Y" %}{% endif %} {{ f.bottom_text }}</div>
+      {% endwith %}
     </footer>
   </div>
 

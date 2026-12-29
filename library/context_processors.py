@@ -7,6 +7,7 @@ TEXT_MODELS = {
     "author_detail": models.AuthorDetailText,
     "author_list": models.AuthorListText,
     "base": models.BaseText,
+    "footer": models.FooterText,
     "book_card": models.BookCardText,
     "book_confirm_delete": models.BookConfirmDeleteText,
     "book_detail": models.BookDetailText,
